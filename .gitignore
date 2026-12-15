@@ -1,0 +1,17 @@
+/node_modules/
+/packages/wordpress/vendor/
+/packages/wordpress/.phpunit.cache/
+/dist/
+/.local/
+.wp-env.override.json
+.wp-env.zip.override.json
+.env
+.env.*
+*.log
+*.key
+*.pem
+*.zip
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

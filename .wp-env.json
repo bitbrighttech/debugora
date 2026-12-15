@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/wp-env.json",
+  "phpVersion": "8.4",
+  "testsEnvironment": false,
+  "port": 18887,
+  "mysqlPort": 18888,
+  "mappings": {
+    "wp-content/plugins/debugora": "./packages/wordpress"
+  },
+  "config": {
+    "WP_DEBUG": true,
+    "WP_DEBUG_LOG": true,
+    "WP_DEBUG_DISPLAY": false,
+    "WP_ENVIRONMENT_TYPE": "local"
+  },
+  "lifecycleScripts": {
+    "afterStart": "wp-env run cli wp plugin activate debugora"
+  }
+}

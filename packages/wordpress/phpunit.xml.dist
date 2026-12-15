@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<phpunit bootstrap="tests/bootstrap.php" cacheDirectory=".phpunit.cache" failOnWarning="true" failOnRisky="true">
+  <testsuites><testsuite name="Debugora"><directory>tests</directory></testsuite></testsuites>
+</phpunit>

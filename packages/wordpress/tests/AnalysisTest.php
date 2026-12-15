@@ -1,0 +1,80 @@
+<?php
+namespace Debugora\Tests;
+
+use Debugora\{Log_Parser, Error_Grouper, Report};
+use PHPUnit\Framework\TestCase;
+
+final class AnalysisTest extends TestCase {
+	private function analyze( string $data, bool $tail = false ): array {
+		return Error_Grouper::analyze( compact( 'data', 'tail' ) );
+	}
+
+	public function test_formats_and_log_order(): void {
+		$sample = $this->analyze( file_get_contents( __DIR__ . '/fixtures/sample.txt' ) );
+		self::assertFalse( $sample['limited'] );
+		self::assertSame( [ 1, 1, 2, 1, 1, 1 ], array_values( $sample['counts'] ) );
+		self::assertCount( 6, $sample['groups'] );
+		$groups = array_column( $sample['groups'], null, 'severity' );
+		self::assertSame( 'theme', $groups['parse']['source'] );
+		self::assertSame( '51', $groups['parse']['line'] );
+		self::assertSame( 'core', $groups['fatal']['source'] );
+		self::assertStringContainsString( '#1 {main}', $groups['fatal']['context'] );
+		self::assertSame( 'plugin', $groups['warning']['source'] );
+		self::assertSame( 'Broken callback', $groups['warning']['message'] );
+		self::assertSame( 2, $groups['warning']['count'] );
+		self::assertSame( '09-Jan-2026 00:00:01 UTC', $groups['warning']['first'] );
+		self::assertSame( '09-Jan-2026 00:00:03 UTC', $groups['warning']['latest'] );
+		self::assertSame( '', $groups['notice']['first'] );
+		self::assertSame( 'unknown', $groups['deprecated']['source'] );
+	}
+
+	public function test_conservative_fingerprints(): void {
+		$data = "Notice: ID 1 in /test.php:2\nNotice: ID 1 in /test.php:3\nNotice: ID 2 in /test.php:2\nWarning: ID 1 in /test.php:2\nNotice: ID 1 in /other.php:2\nNotice: ID 1 in /test.php:2\n#0 different context\n";
+		self::assertCount( 6, $this->analyze( $data )['groups'] );
+		self::assertSame( 'unknown', $this->analyze( "Warning: plugins/foo in /var/plugins/a.php:1\n" )['groups'][0]['source'] );
+	}
+
+	public function test_timestamped_frames_are_only_context(): void {
+		$data = "[01-Jan-2026 00:00:00 UTC] PHP Fatal error: failed\n[01-Jan-2026 00:00:01 UTC] PHP Stack trace:\n[01-Jan-2026 00:00:01 UTC] PHP   1. run() /srv/test.php:1\n[01-Jan-2026 00:00:01 UTC] #0 /test.php\n";
+		$sample = $this->analyze( $data );
+		self::assertCount( 1, $sample['groups'] );
+		self::assertSame( 'failed', $sample['groups'][0]['message'] );
+		self::assertStringContainsString( 'run()', $sample['groups'][0]['context'] );
+		self::assertStringContainsString( '#0', $sample['groups'][0]['context'] );
+		self::assertSame( 4000, $this->analyze( str_repeat( "Notice: test\n", 4001 ) )['counts']['notice'] );
+	}
+
+	public function test_cuts_invalid_encoding_and_orphans(): void {
+		$sample = $this->analyze( "half\n#0 orphan\nNotice: a\xff\nPHP Warning: incomplete", true );
+		self::assertTrue( $sample['limited'] );
+		self::assertCount( 2, $sample['groups'] );
+		self::assertTrue( $sample['groups'][0]['cut'] );
+		self::assertSame( "a\u{FFFD}", $sample['groups'][1]['message'] );
+		self::assertSame( [], $this->analyze( 'fragment', true )['groups'] );
+		self::assertSame( [], $this->analyze( '' )['groups'] );
+	}
+
+	public function test_bounds(): void {
+		$prefix = str_repeat( 'x', 5000 );
+		$sample = $this->analyze( $prefix . "a\n" . $prefix . "b\n" );
+		self::assertCount( 2, $sample['groups'] );
+		self::assertSame( 4096, strlen( $sample['groups'][0]['message'] ) );
+		$sample = $this->analyze( str_repeat( "\n", 2000000 ) . implode( "\n", range( 1, 200 ) ) . "\n" );
+		self::assertTrue( $sample['limited'] );
+		self::assertTrue( $sample['hidden'] );
+		self::assertCount( 100, $sample['groups'] );
+		self::assertSame( '200', $sample['groups'][0]['message'] );
+		self::assertSame( 200, $sample['counts']['unknown'] );
+	}
+
+	public function test_report_is_an_allowlist(): void {
+		$sample = $this->analyze( file_get_contents( __DIR__ . '/fixtures/private.txt' ) );
+		self::assertStringContainsString( '<script>', $sample['groups'][0]['message'] );
+		$sample['groups'][] = [ 'severity' => 'warning', 'source' => 'fake_cookie' ];
+		$sample['counts']['leak'] = 'secret_marker';
+		$report = Report::build( $sample, 100000, "6.6\nsecret_marker", true, true );
+		self::assertStringContainsString( 'fatal | inferred plugin | 1', $report );
+		self::assertStringContainsString( 'WordPress unknown', $report );
+		self::assertDoesNotMatchRegularExpression( '~<|script|example|192\.0|https|token|FAKE|pass|cookie|secret|/|private|data\.php|leak|trace~i', $report );
+	}
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<ruleset name="Debugora">
+  <description>WordPress runtime and admin assets</description>
+  <file>debugora.php</file>
+  <file>includes</file>
+  <file>admin</file>
+  <arg name="extensions" value="php,css"/>
+  <rule ref="WordPress-Core"/>
+  <rule ref="WordPress-Extra"/>
+  <rule ref="WordPress.WP.I18n">
+    <properties><property name="text_domain" type="array"><element value="debugora"/></property></properties>
+  </rule>
+</ruleset>

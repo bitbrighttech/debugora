@@ -1,0 +1,4 @@
+[10-Jan-2026 01:00:00 UTC] PHP Fatal error: <script>alert("synthetic")</script> demo@example.invalid https://example.invalid 192.0.2.42 token=FAKE_KEY password=FAKE_PASSWORD in /srv/wp-content/plugins/private/data.php on line 31
+Stack trace:
+#0 Cookie: fake_cookie=secret_marker
+#1 DB_PASSWORD=secret_marker

@@ -1,0 +1,28 @@
+{
+  "name": "debugora",
+  "private": true,
+  "license": "GPL-2.0-or-later",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "wp:start": "node scripts/environment.mjs start",
+    "wp:stop": "node scripts/environment.mjs stop",
+    "zip:start": "node scripts/environment.mjs start zip",
+    "zip:stop": "node scripts/environment.mjs stop zip",
+    "zip:smoke": "node scripts/smoke.mjs zip",
+    "test": "composer --working-dir=packages/wordpress test",
+    "standards": "composer --working-dir=packages/wordpress standards",
+    "validate": "composer --working-dir=packages/wordpress validate --strict && php scripts/lint.php && npm test && npm run standards",
+    "build": "php scripts/build.php",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "overrides": {
+    "ws": "8.23.2",
+    "qs": "6.16.3",
+    "rimraf": "6.1.5"
+  },
+  "devDependencies": {
+    "@wordpress/env": "12.3.0"
+  }
+}

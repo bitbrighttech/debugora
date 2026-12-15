@@ -1,0 +1,11 @@
+[09-Jan-2026 00:00:01 UTC] PHP Warning: Broken callback in /srv/wp-content/plugins/demo/a.php on line 7
+[09-Jan-2026 00:00:02 UTC] PHP Fatal error: Uncaught Exception: failure in /srv/wp-includes/load.php:33
+Stack trace:
+#0 /srv/index.php(4): demo()
+#1 {main}
+  thrown in /srv/wp-includes/load.php on line 33
+[09-Jan-2026 00:00:03 UTC] PHP Warning: Broken callback in /srv/wp-content/plugins/demo/a.php on line 7
+PHP Parse error: Unexpected token in C:\test\wp-content\themes\demo\functions.php on line 51
+Notice: Missing field
+PHP Deprecated: Old code in /library/test.php on line 11
+[broken line ???
