@@ -44,9 +44,9 @@ Run smoke tests only on the dedicated synthetic sites. The harness checks site U
 
 For a complete distribution check, run build, zip:start, zip:smoke and zip:stop in that order. The ignored ZIP contains one debugora directory with the entry point, admin assets, includes, languages placeholder, readme.txt and LICENSE. Never distribute the full development checkout.
 
-## Phase 2 commands
+## Regression and release candidate checks
 
-See [results and manual steps](phase-2.md). Run `npm run benchmark` for disposable local samples up to 100 MiB. Run `npm audit`, `composer --working-dir=packages/wordpress audit --locked` and `git diff --check` separately.
+See [Phase 3 results and manual steps](phase-3.md) and the [Phase 2 baseline](phase-2.md). Run `npm run benchmark` for disposable local samples up to 100 MiB. Run `npm audit`, `composer --working-dir=packages/wordpress audit --locked` and `git diff --check` separately.
 
 For optional headless tests use a disposable site with no log. Install Chrome and put Playwright in ignored storage. These PowerShell variables apply to the current shell. No plugin dependencies are added.
 
@@ -57,6 +57,8 @@ $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $PWD '.local/browsers'
 node .local/browser/node_modules/playwright/cli.js install firefox
 npm.cmd run smoke -- --browser
 ```
+
+For a dashboard-scoped accessibility scan, install `axe-core` into ignored local storage and point `DEBUGORA_AXE` to its `axe.min.js` before running the browser suite. Browser coverage includes the five viewport widths, keyboard interaction, RTL direction, CSS zoom, filters, sorting, cancellation races and report equivalence. Review the active page manually as well.
 
 Use a fresh checkout or ignored archive copy for other pairs. In the copy only, vary the WordPress release in `core` (for example `WordPress/WordPress#6.6`), PHP version and two free numeric ports in .wp-env.zip.json. Use the existing wrapper sequence. The smoke harness uses the resolved port, verifies the actual URL and binding and reports installed versions. Confirm the versions match the intended pair. Keep historical sites isolated and stop them promptly.
 

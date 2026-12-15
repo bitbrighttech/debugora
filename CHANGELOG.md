@@ -1,5 +1,12 @@
 # Changelog
 
+## WordPress 0.3.0 (release candidate)
+
+- Refined the Tools dashboard with log status, sample facts, severity buttons, clear empty states and a compact report preview.
+- Order retained groups by severity and occurrence count. Filter and sort the masked display locally while keeping report rows and protected group selections in their original sample order.
+- Clear temporary unmasked content on filter and sort changes, group interaction and navigation. Ignore responses arriving after a disclosure was cancelled.
+- Expanded installed documentation, compatibility and browser regressions, contributor guidance and the first stable release checklist.
+
 ## WordPress 0.2.0 (development)
 
 - Mask common sensitive values on the server, keep locations and traces off the default page and restrict search to masked messages.

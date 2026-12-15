@@ -53,6 +53,18 @@ final class Admin {
 		require dirname( __DIR__ ) . '/admin/dashboard.php';
 	}
 
+	/** Sort the view's indices only. Protected actions use the original sample order. */
+	public static function group_order( array $groups ): array {
+		$priority = array_flip( Log_Parser::SEVERITIES );
+		$indices  = array_keys( $groups );
+		usort(
+			$indices,
+			static fn( int $a, int $b ): int => array( $priority[ $groups[ $a ]['severity'] ], -$groups[ $a ]['count'], $a )
+				<=> array( $priority[ $groups[ $b ]['severity'] ], -$groups[ $b ]['count'], $b )
+		);
+		return $indices;
+	}
+
 	// Key the sample identifier so it cannot be used to guess log contents offline.
 	private static function snapshot( array $log ): string {
 		return hash_hmac( 'sha256', $log['size'] . ':' . $log['mtime'] . ':' . $log['data'], wp_salt( 'nonce' ) );

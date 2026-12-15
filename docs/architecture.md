@@ -2,7 +2,7 @@
 
 Debugora is a local-first toolkit maintained by BitBright Technologies. Every package lives in this repository unless the maintainer changes that policy. Each package owns its language, dependencies, tests, distribution and version. Root npm commands coordinate development only. Extract shared code only after multiple integrations need the same behavior.
 
-## WordPress 0.2.0
+## WordPress 0.3.0
 
 A small bootstrap registers the Tools page on single sites. Only administrators with manage_options can analyze the standard log. The reader takes a trusted content directory from WordPress. It never accepts a request path. A bounded tail feeds a PHP parser and grouper independent of WordPress. A small Privacy class masks messages after grouping. The view escapes masked text at output. The report builder projects the analysis onto a fixed set of safe fields. Session nonces bind each protected action to its sample and selection. No database state, external service or runtime package manager is required.
 
@@ -16,7 +16,7 @@ The ZIP is assembled from explicit runtime paths plus the repository license. Te
 4. Only the newest 2 MiB are read. A reverse scan takes up to 4,000 physical lines including blanks. It discards a possible leading fragment at a byte boundary and marks an unterminated last line incomplete. Each raw line and retained trace context is capped at 4,096 bytes. UTF-8 repair can expand text. Long lines, incomplete entries, skipped orphan frames and invalid characters trigger a limitation notice.
 5. The parser recognizes bracketed PHP timestamps (English DD-Mon-YYYY HH:MM:SS, optional UTC, GMT or numeric offset), common PHP severity prefixes and file/line suffixes. It attaches common trace frames to the preceding message. Other text may appear as unclassified entries. Source labels are hints based on conventional directory segments. They cannot establish root cause or identify every custom layout.
 6. Newest entries are processed first. A SHA-256 fingerprint includes exact parsed severity, trimmed message, file, line, inferred category and retained context. Timestamp is excluded. Incomplete or repaired entries remain separate. First and latest refer to nonempty timestamps in file order, without clock sorting. Exact matching may split related errors and identical messages without location may collide.
-7. Counts cover parsed entries in the sample. Only the 100 most recently encountered distinct groups are shown. Older matches still increment those groups. Search uses only masked text. Severity and source filters run locally on the displayed groups and leave counts and reports unchanged.
+7. Counts cover parsed entries in the sample. Only the 100 most recently encountered distinct groups are retained. Older matches still increment those groups. The view orders the retained indices by severity, then descending count, then original sample order. An alternate order prioritizes count and uses the default order for ties. Timestamp sorting is omitted because time zones can be absent and timestamps can run out of order. Severity shortcuts, masked search, source filtering and alternate sorting run locally on the displayed groups. Protected selections and report rows still use the original sample order.
 
 ## Privacy boundary
 

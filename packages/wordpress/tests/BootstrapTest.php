@@ -13,16 +13,20 @@ function add_action( string $hook, mixed $handler ): void {
 	BootstrapTest::$hooks[] = $hook;
 }
 
+function add_filter( string $hook, mixed $handler ): void {
+	BootstrapTest::$hooks[] = $hook;
+}
+
 final class BootstrapTest extends TestCase {
 	public static bool $admin;
 	public static bool $network;
 	public static array $hooks = [];
 
-	public function test_frontend_and_multisite_never_register_actions(): void {
+	public function test_frontend_and_multisite_never_register_diagnostics(): void {
 		define( 'ABSPATH', __DIR__ . '/' );
-		foreach ( [ [ false, false ], [ true, true ] ] as [ self::$admin, self::$network ] ) {
+		foreach ( [ [ false, false, [] ], [ true, true, [ 'plugin_row_meta' ] ] ] as [ self::$admin, self::$network, $expected ] ) {
 			require dirname( __DIR__ ) . '/debugora.php';
-			self::assertSame( [], self::$hooks );
+			self::assertSame( $expected, self::$hooks );
 		}
 	}
 }

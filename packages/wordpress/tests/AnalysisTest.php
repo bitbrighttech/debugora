@@ -1,7 +1,7 @@
 <?php
 namespace Debugora\Tests;
 
-use Debugora\{Log_Parser, Error_Grouper, Report};
+use Debugora\{Admin, Log_Parser, Error_Grouper, Report};
 use PHPUnit\Framework\TestCase;
 
 final class AnalysisTest extends TestCase {
@@ -44,6 +44,20 @@ final class AnalysisTest extends TestCase {
 		self::assertSame( 2, $sample['groups'][0]['count'] );
 		self::assertSame( 112, array_sum( $sample['counts'] ) );
 		self::assertSame( 101, array_sum( array_column( $sample['groups'], 'count' ) ) );
+	}
+
+	public function test_dashboard_order_preserves_report_and_disclosure_indices(): void {
+		$data = "Warning: twice\nFatal error: fail\nParse error: syntax\n";
+		$data .= "[09-Jan-2026 00:00:03 UTC] Warning: twice\nWarning: once\nNotice: note\nDeprecated: old\nunclassified\n";
+		$sample = $this->analyze( $data );
+		$original = $sample;
+		$order = Admin::group_order( $sample['groups'] );
+		self::assertSame( [ 6, 5, 4, 3, 2, 1, 0 ], $order );
+		self::assertSame( 'twice', $sample['groups'][ $order[2] ]['message'] );
+		self::assertSame( '', $sample['groups'][ $order[3] ]['latest'] );
+		self::assertSame( $original, $sample );
+		self::assertSame( Report::build( $original, 1234, '7.2', true, true ), Report::build( $sample, 1234, '7.2', true, true ) );
+		self::assertSame( [ 0, 1 ], Admin::group_order( $this->analyze( "Warning: a\nWarning: b\n" )['groups'] ) );
 	}
 
 	public function test_timestamped_frames_are_only_context(): void {

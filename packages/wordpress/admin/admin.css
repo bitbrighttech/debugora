@@ -1,42 +1,164 @@
 .debugora {
-	max-width: 1080px;
-}
-
-.debugora .debugora-panel {
-	background: #fff;
-	border: 1px solid #c3c4c7;
-	padding: 12px 16px;
-	margin-bottom: 8px;
+	--debugora-navy: #20364d;
+	--debugora-teal: #0f766e;
+	--debugora-border: #c3c4c7;
+	max-width: 1180px;
 	overflow-wrap: anywhere;
-}
-
-.debugora .debugora-counts {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-	gap: 8px;
-}
-
-.debugora .debugora-counts strong {
-	display: block;
-	font-size: 22px;
-	line-height: 1.5;
-}
-
-.debugora .debugora-filters:not([hidden]) {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 12px;
-	margin-bottom: 12px;
-}
-
-.debugora .debugora-filters > *,
-.debugora .button {
-	max-width: 100%;
-	white-space: normal;
 }
 
 .debugora [hidden] {
 	display: none;
+}
+
+.debugora .debugora-header,
+.debugora .debugora-actions,
+.debugora .debugora-filters:not([hidden]) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 20px;
+}
+
+.debugora .debugora-header {
+	justify-content: space-between;
+	padding: 16px 0;
+	border-bottom: 2px solid var(--debugora-teal);
+}
+
+.debugora .debugora-header h1 {
+	color: var(--debugora-navy);
+	font-size: 30px;
+	font-weight: 600;
+	padding: 0;
+}
+
+.debugora .debugora-tagline {
+	color: var(--debugora-teal);
+	font-weight: 600;
+	margin: 4px 0;
+}
+
+.debugora p {
+	max-width: 80ch;
+}
+
+.debugora .debugora-header p:last-child,
+.debugora .debugora-panel > :last-child {
+	margin-bottom: 0;
+}
+
+.debugora h2 {
+	color: var(--debugora-navy);
+	font-size: 18px;
+	margin: 24px 0 10px;
+}
+
+.debugora .debugora-panel,
+.debugora .debugora-group {
+	background: #fff;
+	border: 1px solid var(--debugora-border);
+	border-radius: 4px;
+}
+
+.debugora .debugora-panel {
+	padding: 14px 16px;
+}
+
+.debugora .debugora-panel > :first-child {
+	margin-top: 0;
+}
+
+.debugora .debugora-log-status strong {
+	display: block;
+	font-size: 15px;
+}
+
+.debugora .debugora-facts,
+.debugora .debugora-counts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr));
+	gap: 12px;
+	margin: 0;
+}
+
+.debugora .debugora-facts dt,
+.debugora .debugora-source,
+.debugora .debugora-time {
+	color: #50575e;
+}
+
+.debugora .debugora-facts dd {
+	margin: 2px 0 0;
+	font-weight: 600;
+}
+
+.debugora .debugora-count {
+	border: 1px solid var(--debugora-border);
+	border-inline-start: 4px solid var(--debugora-tone, #646970);
+	border-radius: 4px;
+	background: #fff;
+	color: var(--debugora-tone, #3c434a);
+	padding: 8px 12px;
+	text-align: start;
+	overflow-wrap: anywhere;
+	font: inherit;
+}
+
+.debugora .debugora-count:not(:disabled):hover,
+.debugora .debugora-count[aria-pressed="true"] {
+	background: var(--debugora-tint, #f0f0f1);
+	cursor: pointer;
+}
+
+.debugora .debugora-count[aria-pressed="true"] {
+	box-shadow: inset 0 0 0 2px currentColor;
+	text-decoration: underline;
+}
+
+.debugora .debugora-count strong {
+	display: block;
+	font-size: 22px;
+	line-height: 1.3;
+}
+
+.debugora [data-filter="fatal"],
+.debugora [data-filter="parse"],
+.debugora [data-severity="fatal"],
+.debugora [data-severity="parse"] {
+	--debugora-tone: #9a2424;
+	--debugora-tint: #fcecec;
+}
+
+.debugora [data-filter="warning"],
+.debugora [data-severity="warning"] {
+	--debugora-tone: #774400;
+	--debugora-tint: #fcf1dc;
+}
+
+.debugora [data-filter="notice"],
+.debugora [data-severity="notice"] {
+	--debugora-tone: #17558a;
+	--debugora-tint: #eaf3fb;
+}
+
+.debugora [data-filter="deprecated"],
+.debugora [data-severity="deprecated"] {
+	--debugora-tone: #63428b;
+	--debugora-tint: #f2ebfa;
+}
+
+.debugora .debugora-filters:not([hidden]) {
+	align-items: end;
+	padding: 12px;
+	background: #fff;
+	border: 1px solid var(--debugora-border);
+}
+
+.debugora .debugora-filters > *,
+.debugora .button {
+	min-width: 0;
+	max-width: 100%;
+	white-space: normal;
 }
 
 .debugora input[type="search"],
@@ -46,21 +168,99 @@
 	max-width: 100%;
 }
 
+.debugora .button,
+.debugora input[type="search"],
+.debugora select {
+	min-height: 36px;
+}
+
+.debugora .debugora-group {
+	margin-bottom: 8px;
+}
+
 .debugora summary {
 	cursor: pointer;
+	line-height: 1.6;
+	padding: 10px 14px;
+}
+
+.debugora summary:hover {
+	background: #f6f7f7;
 }
 
 .debugora :focus-visible {
-	outline: 2px solid #2271b1;
-	outline-offset: 4px;
+	outline: 2px solid #17558a;
+	outline-offset: 3px;
+}
+
+.debugora .debugora-severity {
+	display: inline-block;
+	margin-inline: 4px;
+	padding: 0 6px;
+	border-radius: 3px;
+	color: var(--debugora-tone, #3c434a);
+	background: var(--debugora-tint, #f0f0f1);
+}
+
+.debugora .debugora-occurrences {
+	font-weight: 600;
+	margin-inline-end: 8px;
+}
+
+.debugora .debugora-time {
+	margin-inline-start: 8px;
 }
 
 .debugora .debugora-message {
 	display: block;
 	margin-top: 6px;
+	font-family: Consolas, Monaco, monospace;
+}
+
+.debugora .debugora-detail {
+	border-top: 1px solid #dcdcde;
+	padding: 12px 14px;
+	background: #f6f7f7;
+}
+
+.debugora .debugora-feedback > :not([hidden]) {
+	display: block;
+	margin-top: 8px;
+	color: #783019;
+}
+
+.debugora .debugora-report {
+	margin: 12px 0;
+	border: 1px solid var(--debugora-border);
+	border-radius: 4px;
 }
 
 .debugora pre {
+	margin: 0;
+	padding: 12px 14px;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
+	background: #fff;
+	border-inline-start: 3px solid var(--debugora-border);
+}
+
+.debugora .debugora-reveal pre {
+	margin-top: 8px;
+	border-inline-start-color: #9a2424;
+}
+
+@media (max-width: 782px) {
+
+	.debugora summary,
+	.debugora .button,
+	.debugora input[type="search"],
+	.debugora select {
+		min-height: 44px;
+		box-sizing: border-box;
+	}
+
+	.debugora .debugora-counts,
+	.debugora .debugora-facts {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+	}
 }

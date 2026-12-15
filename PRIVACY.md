@@ -6,8 +6,8 @@ Debugora processes existing logs on your WordPress server. The plugin needs no B
 
 - On single sites, anyone granted `manage_options` can view diagnostics. Grant that capability only to trusted people. Keep screens and sessions private.
 - The default page uses best-effort server masking. It withholds parsed paths and traces and hides suspicious text. Unusual formats, bare names, domains, identifiers and unlabelled secrets can survive. A screenshot is still a disclosure.
-- **Show unmasked details** requests one recent group, including its bounded message, path and trace when available. Stop sharing your screen first. **Return to masked view** removes those details from the page. Browser developer tools or extensions may retain the response. There is no permanent reveal setting.
-- The report allows versions, UTC analysis time, debug flags, sample size and limitations, severity totals and recent groups' severity, inferred category and count. It omits log text, timestamps from the log, identifiers and paths. Versions and counts can still identify characteristics of a site. Check the preview and protect downloaded files. Filters do not change the report.
+- **Show unmasked details** requests one recent group, including its bounded message, path and trace when available. Stop sharing your screen first. **Return to masked view**, filtering, sorting, group interaction and leaving or refreshing the page clear the displayed details and cancel pending requests. Browser developer tools or extensions may retain the response. There is no permanent reveal setting.
+- The report allows versions, UTC analysis time, debug flags, sample size and limitations, severity totals and retained groups' severity, inferred category and count. It omits log text, timestamps from the log, identifiers and paths. Versions and counts can still identify characteristics of a site. Check the preview and protect downloaded files. The report covers the same sample and groups regardless of the current filters or sorting.
 
 ## Operator choices
 

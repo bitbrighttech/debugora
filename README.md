@@ -2,15 +2,33 @@
 
 **Debug smarter. Build better.**
 
-A local-first, open-source developer diagnostics toolkit by BitBright Technologies. The first package, [Debugora for WordPress](packages/wordpress/readme.txt), analyzes the standard debug log under Tools → Debugora. Development version 0.2.0 targets a first stable release of 1.0.0.
+Debugora is an open-source developer diagnostics toolkit by BitBright Technologies. [Debugora for WordPress](packages/wordpress/readme.txt), its first integration, helps administrators review recent PHP errors from the standard WordPress debug log. It groups repeated entries, masks common sensitive values and exports a plain-text diagnostic report for review before sharing.
 
-On a single site, users with `manage_options` can review a bounded log sample. Best-effort masking happens on the server. Use **Show unmasked details** only in private. Reports omit messages and paths, but versions and counts can still be sensitive. Read the [privacy guide](PRIVACY.md), [limitations](DISCLAIMER.md) and [threat model](docs/threat-model.md).
+Version **0.3.0** is a local WordPress release candidate. WordPress is the available integration. The [roadmap](docs/roadmap.md) tracks the first stable release target of 1.0.0 and possible future packages.
 
-See the [development guide](docs/development.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), [contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
+## Install and use
 
-## Try it locally
+1. Build `debugora-wordpress-0.3.0.zip` with `npm run build` after setting up the tools below, or obtain a verified ZIP from your maintainer.
+2. On a single site with WordPress **6.6+** and PHP **8.3+**, go to **Plugins → Add New Plugin → Upload Plugin**. Upload and activate the ZIP.
+3. Open **Tools → Debugora** as a trusted administrator with `manage_options`. Check log status and choose **Refresh analysis** for a new sample.
+4. Filter by severity, inferred source or masked text. Choose **Most occurrences** to surface frequent groups. Expand a group to see its recognized timestamps in file order.
+5. Open **Preview text report** before downloading. The report covers the sampled data and retained groups regardless of screen filters or sorting.
 
-With Docker, PHP 8.3 or 8.4, Composer and Node.js 22.13+ installed, run these commands from the repository root.
+## Privacy and limits
+
+- Debugora processes the standard `debug.log` locally and leaves your settings and files untouched. It has no telemetry, external diagnostic service or stored analysis history.
+- The default view masks common credentials and personal data on the server and withholds paths and traces. Masking is best-effort. Reveal one bounded group only in private.
+- Reports include versions, debug flags, sample metadata, severity totals and retained group metadata. They exclude log messages, timestamps from the log, paths and traces. Versions and counts can still reveal information about your site.
+- Analysis is limited to the latest 2 MiB, 4,000 physical lines and up to 100 retained groups. Inferred sources are clues for investigation. Multisite and custom log paths are unsupported.
+- Limit production debugging and restrict direct access to the log at the server. Keep diagnostics and reports private. [Privacy guide](PRIVACY.md) · [Security policy](SECURITY.md) · [Limitations](DISCLAIMER.md)
+
+## Screenshots and verification
+
+See the [dashboard screenshots and compatibility results](docs/phase-3.md). The screenshots use a synthetic WordPress log.
+
+## Develop locally
+
+Use Docker with Linux containers, PHP 8.3–8.5, Composer 2 and Node.js 22.13 or newer. From the repository root run:
 
 ```sh
 npm ci --ignore-scripts
@@ -19,8 +37,6 @@ npm run validate
 npm run wp:start
 ```
 
-Open [Tools → Debugora](http://localhost:18887/wp-admin/tools.php?page=debugora) using the [local-only login](docs/development.md). Use synthetic data only. The dashboard can reveal secrets. Multisite and custom log locations are unsupported.
+Open [Tools → Debugora](http://localhost:18887/wp-admin/tools.php?page=debugora) on the local site. Follow the development guide for the isolated login, synthetic fixtures, browser checks and independent ZIP verification. [Development](docs/development.md) · [Architecture](docs/architecture.md)
 
-Run `npm run build` to produce `dist/debugora-wordpress-0.2.0.zip`. Upload that archive to a test site through Plugins → Add New Plugin. The installed plugin requires WordPress 6.6+ and PHP 8.3+. See the [tested combinations and manual checks](docs/phase-2.md).
-
-[Repository](https://github.com/bitbrighttech/debugora) · [Planned website](https://debugora.bitbright.co/) · [GPL-2.0-or-later](LICENSE)
+Read [Contributing](CONTRIBUTING.md) before opening a pull request. Report security issues through the [private reporting process](SECURITY.md). Debugora is licensed [GPL-2.0-or-later](LICENSE).

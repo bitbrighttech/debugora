@@ -26,6 +26,7 @@ const php = code => docker('exec', '-u', '1000', web, 'php', '-r', code);
 const fixture = Buffer.concat([
 	readFileSync('packages/wordpress/tests/fixtures/canaries.txt'),
 	Buffer.from('Notice: zxCanaryInvalid\xff\nNotice: zxCanaryControl\x01\n', 'latin1'),
+	Buffer.from('Notice: Repeated browser fixture\n'.repeat(3)),
 	Buffer.from('Warning: zxCanaryCut' + 'a'.repeat(4200) + '\nWarning: ' + 'b'.repeat(900) + '\n'),
 ]);
 const path = 'wp-content/debug.log';
@@ -104,6 +105,9 @@ function formFor(html, action) {
 	}
 	return form;
 }
+function previewFor(html) {
+	return html.match(/<pre\b[^>]*\bid="debugora-preview"[^>]*>([^<]*)<\/pre>/)?.[1];
+}
 function privateResponse(response) {
 	assert.equal(response.status, 200);
 	assert.match(response.headers.get('cache-control'), /private.*no-store/);
@@ -160,7 +164,7 @@ try {
 	clean(await (await request('/wp-content/plugins/debugora/admin/admin.js')).text());
 	await denied(await request(dashboard, subscriber), 403);
 	await denied(await request(dashboard), 302);
-	const preview = html.match(/id="debugora-preview">([^<]*)<\/pre>/)?.[1];
+	const preview = previewFor(html);
 	assert(preview && preview.includes('fatal | inferred theme | 1'));
 	assert(!/secret|example|synthetic|password|192\.0|private|token|\/srv|Broken|\.php|alert|[a-f0-9]{64}/i.test(preview));
 	const form = formFor(html.slice(html.indexOf('id="debugora-preview"')), 'debugora_export');
@@ -222,7 +226,7 @@ try {
 	activeFixture = changed;
 	const fresh = await (await request(dashboard, admin)).text();
 	const normalizeTime = report => report.replace(/^Analysis UTC .*$/m, '');
-	assert.equal(normalizeTime(fresh.match(/id="debugora-preview">([^<]*)<\/pre>/)[1]), normalizeTime(preview));
+	assert.equal(normalizeTime(previewFor(fresh)), normalizeTime(preview));
 	assert.notEqual(formFor(fresh, 'debugora_reveal').debugora_snapshot, reveal.debugora_snapshot);
 	for (const post of [form, reveal]) await denied(await request(endpoint, admin, post), 409);
 	console.log('PASS changed content with unchanged size, mtime and diagnostic metadata rejects both actions');
