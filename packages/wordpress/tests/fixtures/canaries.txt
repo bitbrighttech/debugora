@@ -1,0 +1,31 @@
+[10-Jan-2026 00:00:00 UTC] PHP Warning: Checkout failed password="zxCanaryPass with spaces" in /srv/zxCanaryLinux/wp-content/plugins/demo/zxCanaryFile.php on line 11
+PHP Warning: Checkout failed password="zxCanaryDifferent"
+Notice: Cache miss passphrase: 'zxCanaryPhrase
+PHP Warning: {"apiKey":"zxCanaryApi"}
+Warning: API_KEY => zxCanaryKey
+Notice: access_token=zxCanaryAccess
+PHP Notice: Authorization: Basic zxCanaryHeader
+Warning: Bearer zxCanaryBearer
+Notice: mail zxCanaryMail@example.invalid
+Warning: Remote peer 192.0.2.193, [2001:db8:ff::9]:443
+Warning: Callback +1 (202) 555-0198
+Warning: endpoint https://zxCanaryUser:zxCanaryPass@zxCanaryDomain.invalid/path?key=zxCanaryQuery
+Notice: https://example.invalid/?signature=zxCanarySign
+Deprecated: DB_USER=zxCanaryDBUser DB_PASSWORD=zxCanaryDB
+PHP Warning: Set-Cookie: name=zxCanaryCookie; HttpOnly
+PHP Notice: PHPSESSID=zxCanarySid
+PHP Notice: session_id: zxCanarySession
+Warning: eyJhbGciOiJub25lIn0.zxCanaryPayload.zxCanarySig
+PHP Warning: -----BEGIN PRIVATE KEY-----
+zxCanaryKeyBody
+-----END PRIVATE KEY-----
+PHP Fatal error: Broken callback <script>alert("synthetic")</script><img src=x onerror="alert(1)"> in C:\zxCanaryWindows\wp-content\themes\demo\zxCanaryFilename.php:17
+Stack trace:
+#0 zxCanaryTrace
+#1 password=zxCanaryTracePassword
+zxCanaryMultiline
+PHP Warning: malformed pwd => "zxCanaryMalformed
+PHP Warning: Пример π zxCanaryUnicode@example.invalid key=zxCanaryMultiple
+[10:00:03 zxCanaryTime] PHP Notice: zxCanaryFake
+PHP Parse error: unclosed '"><svg onload="alert(1)" <b
+PHP Notice: Also failed in /var/wp-includes/test.php on line 2

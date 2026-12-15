@@ -17,14 +17,18 @@ final class Log_Reader {
 	 * read failures back into the file under analysis.
 	 */
 	public static function read( string $content, mixed $setting ): array {
+		if ( ! is_bool( $setting ) && ! is_string( $setting ) && ! is_int( $setting ) ) {
+			return array( 'state' => 'custom' );
+		}
 		$standard = in_array( strtolower( (string) $setting ), array( 'true', '1' ), true );
-		if ( ! $standard && is_string( $setting ) && '' !== $setting && $content . '/debug.log' !== $setting ) {
+		if ( ! $standard && is_string( $setting ) && '' !== $setting &&
+			$content . '/debug.log' !== $setting && $content . DIRECTORY_SEPARATOR . 'debug.log' !== $setting ) {
 			return array( 'state' => 'custom' );
 		}
 
 		clearstatcache( true );
 		$base = @realpath( $content );
-		if ( false === $base ) {
+		if ( false === $base || ! @is_dir( $base ) ) {
 			return array( 'state' => 'unreadable' );
 		}
 		$path = $base . DIRECTORY_SEPARATOR . 'debug.log';
@@ -32,7 +36,7 @@ final class Log_Reader {
 		if ( false === $stat ) {
 			return array( 'state' => @is_readable( $base ) ? 'missing' : 'unreadable' );
 		}
-		if ( ! self::regular( $stat ) || @realpath( $path ) !== $path || is_link( $path ) ) {
+		if ( ! self::regular( $stat ) || @realpath( $path ) !== $path || @is_link( $path ) ) {
 			return array( 'state' => 'unsafe' );
 		}
 

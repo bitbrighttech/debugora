@@ -2,7 +2,7 @@
 
 ## Setup
 
-Use PHP 8.3 or 8.4 with CLI, DOM, mbstring, XML and ZIP, Composer 2, Node.js 22.13 or newer, npm, and Docker with Linux containers and a recent Compose supporting COMPOSE_ENV_FILES. Docker Desktop needs access to this checkout. Run from the repository root. On PowerShell use `npm.cmd` if script execution policy blocks npm.ps1.
+Use PHP 8.3, 8.4 or 8.5 with CLI, DOM, mbstring, XML and ZIP, Composer 2, Node.js 22.13 or newer, npm, and Docker with Linux containers and a recent Compose supporting COMPOSE_ENV_FILES. Docker Desktop needs access to this checkout. Run from the repository root. On PowerShell use `npm.cmd` if script execution policy blocks npm.ps1.
 
 ```sh
 npm ci --ignore-scripts
@@ -24,7 +24,7 @@ Use the npm wrappers. Direct wp-env startup skips the loopback checks. The [offi
 
 Use the public wp-env defaults `admin` and `password` only for these isolated local sites. Never reuse them, store real data or expose the sites. The plugin provides no credentials of its own. Debug logging is enabled with display disabled in both development configs. Missing logs are expected on a fresh site.
 
-The launcher isolates WP_ENV_HOME under ignored `.local/`, clears inherited wp-env and Compose overrides in its child environment, and passes numeric ports to wp-env and loopback-qualified bindings to Compose. It rejects local config overrides, checks Compose interpolation before launch and inspects published bindings after startup. Check `docker ps` for 127.0.0.1 only. See [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/). If the ports are occupied, stop the Debugora launch and arrange unused ports in the relevant config and smoke script. Leave unrelated projects alone. Do not use global Docker cleanup commands.
+The launcher isolates WP_ENV_HOME under ignored `.local/`, clears inherited wp-env and Compose overrides in its child environment, and passes numeric ports to wp-env and loopback-qualified bindings to Compose. It rejects local config overrides, checks Compose interpolation before launch and inspects published bindings after startup. Check `docker ps` for 127.0.0.1 only. See [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/). If the ports are occupied, stop the Debugora launch and arrange unused ports in the relevant config. The smoke script reads the configured HTTP port. Leave unrelated projects alone. Do not use global Docker cleanup commands.
 
 ## Commands
 
@@ -33,16 +33,34 @@ The launcher isolates WP_ENV_HOME under ignored `.local/`, clears inherited wp-e
 | `npm run wp:start` / `npm run wp:stop` | Start or stop the mounted development site |
 | `npm test` | Run package PHPUnit tests |
 | `npm run standards` | Check runtime PHP and admin styles with WordPress Core and Extra rules |
-| `npm run validate` | Validate Composer metadata, lint PHP including scripts and tests, run PHPUnit and coding standards |
+| `npm run validate` | Validate Composer metadata and platform, lint PHP and JS, run PHPUnit and coding standards |
 | `npm run smoke` | Exercise the running development site over local HTTP and WP-CLI |
 | `npm run build` | Build and reopen the versioned ZIP, verify the allowlist and SHA-256 of every entry |
 | `npm run zip:start` | Start the isolated compatibility site |
 | `npm run zip:smoke` | Install or replace Debugora on that site from the built ZIP, compare installed checksums and repeat smoke checks |
 | `npm run zip:stop` | Stop only the ZIP site |
 
-Run smoke tests only on the dedicated synthetic sites. The harness checks site URL and binding, refuses an existing debug.log, cycles activation, creates a temporary subscriber and short-lived sessions, and exercises missing, empty and populated logs. It removes its own unchanged fixtures and test user. A changed log is preserved. Investigate unexpected site output before rerunning. To test the UI manually, use a synthetic sample from the fixtures in an isolated site, open Tools → Debugora and try filtering warnings by plugin and expanding a row with Enter.
+Run smoke tests only on the dedicated synthetic sites. The harness checks site URL and binding, refuses an existing debug.log, cycles activation, creates a temporary subscriber, a custom role and short-lived sessions, and exercises missing, empty and populated logs. It removes its own unchanged fixtures and test user. A changed log is preserved. Investigate unexpected site output before rerunning. To test the UI manually, use a synthetic sample from the fixtures in an isolated site, open Tools → Debugora and try filtering warnings by plugin and expanding a row with Enter.
 
 For a complete distribution check, run build, zip:start, zip:smoke and zip:stop in that order. The ignored ZIP contains one debugora directory with the entry point, admin assets, includes, languages placeholder, readme.txt and LICENSE. Never distribute the full development checkout.
+
+## Phase 2 commands
+
+See [results and manual steps](phase-2.md). Run `npm run benchmark` for disposable local samples up to 100 MiB. Run `npm audit`, `composer --working-dir=packages/wordpress audit --locked` and `git diff --check` separately.
+
+For optional headless tests use a disposable site with no log. Install Chrome and put Playwright in ignored storage. These PowerShell variables apply to the current shell. No plugin dependencies are added.
+
+```powershell
+npm.cmd install --prefix .local/browser --ignore-scripts playwright@1.66.0
+$env:NODE_PATH = (Resolve-Path .local/browser/node_modules).Path
+$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $PWD '.local/browsers'
+node .local/browser/node_modules/playwright/cli.js install firefox
+npm.cmd run smoke -- --browser
+```
+
+Use a fresh checkout or ignored archive copy for other pairs. In the copy only, vary the WordPress release in `core` (for example `WordPress/WordPress#6.6`), PHP version and two free numeric ports in .wp-env.zip.json. Use the existing wrapper sequence. The smoke harness uses the resolved port, verifies the actual URL and binding and reports installed versions. Confirm the versions match the intended pair. Keep historical sites isolated and stop them promptly.
+
+To run [Plugin Check](https://wordpress.org/plugins/plugin-check/) on a disposable, independently installed ZIP, use that site's CLI container after ZIP smoke. Run `wp plugin install plugin-check --activate` and `wp plugin check debugora --require=./wp-content/plugins/plugin-check/cli.php` inside the container. This requests runtime checks in addition to static checks. Review the actual output, including warnings. Do not include the tool in the archive.
 
 ## Phase 1 verification
 

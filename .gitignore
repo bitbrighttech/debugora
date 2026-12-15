@@ -7,6 +7,13 @@
 .wp-env.zip.override.json
 .env
 .env.*
+auth.json
+wp-config.php
+*.sql
+*.p12
+*.pfx
+*.log.*
+*.har
 *.log
 *.key
 *.pem

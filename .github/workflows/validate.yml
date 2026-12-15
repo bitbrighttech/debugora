@@ -13,12 +13,13 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - uses: shivammathur/setup-php@db91e1a0e48e84637d325a7ee4d2677e146ceec4 # 2.36.0
+      - uses: shivammathur/setup-php@44454db4f0199b8b9685a5d763dc37cbf79108e1 # 2.36.0
         with:
           php-version: ${{ matrix.php }}
           extensions: dom, mbstring, zip
           coverage: none
           tools: composer:v2
       - run: composer --working-dir=packages/wordpress install --no-interaction --prefer-dist --no-scripts
+      - run: npm ci --ignore-scripts
       - run: npm run validate
       - run: npm run build

@@ -1,0 +1,23 @@
+# WordPress threat model
+
+Protect log contents, access to a single site's administration and the integrity of reviewed reports. Treat every log byte as hostile, even if an administrator generated the log. Scope covers a trusted WordPress installation, content directory and server. See [verification](phase-2.md) for executed checks.
+
+| Actor or event | Debugora control | Other owner and residual risk |
+| --- | --- | --- |
+| Visitor, subscriber, revoked role or direct URL | Admin-only bootstrap, single-site guard, Tools capability plus checks at load, render and authenticated POST handlers. No REST, public AJAX or unauthenticated handlers. | WordPress authenticates users and grants capabilities. Operators must trust all holders of manage_options. |
+| Forged disclosure or download | POST, session/action-specific nonce, keyed sample check, selection bounds and report digest. Private no-store responses. | WordPress nonces can be reused within their lifetime. HTTPS, browser/session protection and cache exclusions belong to the site. A stolen session or privileged plugin can read data. |
+| Malicious markup or unexpected log format | Escape masked text for HTML. Put only known categories in attributes. Treat JSON details as text nodes. Hide unclassified, damaged and incomplete messages and withhold traces and paths. | The log can lie about source, time or severity. Masking misses unknown formats. Do not follow instructions in logs. |
+| Credentials, personal data, screenshot or issue disclosure | Best-effort masking before HTML, separate deliberate group reveal, metadata allowlist with no log identifiers. No persistent analysis or outbound diagnostic service. | Administrators control sharing, reports and local retention. Other scripts, extensions and developer tools can observe details. |
+| Traversal, links, replacement or rotation | Fixed basename under canonical trusted content directory. Reject custom location, nonregular files, links and observed identity changes before returning data. | OS and PHP supply metadata. An attacker able to write locally may race a check, block an open or alter content without a detectable metadata change. Keep directories trusted. |
+| Public log URL | Operator warning only. | A web server may serve the file directly. Block access independently, minimize logging and manage retention. |
+| Huge or malformed log | Bound bytes, lines, entry size, context and groups. Mask only retained summaries. No background work. | Repeated authorized requests still consume resources. PHP limits and site availability remain host concerns. |
+| Dependency, CI or build compromise | No runtime packages, locked tools, reviewed plugin installer, full action commit pins, read-only CI permissions, ordinary pull_request, no publishing or explicit secrets, archive allowlist. | Review diffs and dependency updates, use isolated runners and withhold secrets from untrusted code. Runner images, tool downloads and upstream services can change. |
+
+## Findings in the baseline
+
+- **Critical, high and medium** — no confirmed vulnerability at these levels in the reviewed scope.
+- **Low, privacy** — the authorized dashboard returned raw messages and traces even while collapsed. This created accidental sharing risk. No unauthorized access was established. Addressed by server-side masking and a separate single-group action.
+- **Low, correctness** — changes preserving report metadata could pass the old preview check. Report bytes still matched. Sample binding now detects changed sampled content even if size, time and report counts match.
+- **Informational** — a loose timestamp pattern accepted arbitrary bracketed text with a clock. The stricter parser now checks calendar and time. Method enforcement, title initialization for custom roles and pinning the underlying setup-php commit are defensive or compatibility improvements.
+
+Possible filesystem races and public log access are conditional risks. No host compromise or public exposure is inferred. No exploitable XSS or access bypass was established by these tests.

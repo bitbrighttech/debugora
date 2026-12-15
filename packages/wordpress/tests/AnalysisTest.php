@@ -34,6 +34,18 @@ final class AnalysisTest extends TestCase {
 		self::assertSame( 'unknown', $this->analyze( "Warning: plugins/foo in /var/plugins/a.php:1\n" )['groups'][0]['source'] );
 	}
 
+	public function test_repeated_groups_keep_counts_even_when_some_are_omitted(): void {
+		$data = "Warning: newest\n";
+		foreach ( range( 1, 110 ) as $id ) {
+			$data .= "Notice: different $id\n";
+		}
+		$sample = $this->analyze( $data . "Warning: newest\n" );
+		self::assertTrue( $sample['hidden'] );
+		self::assertSame( 2, $sample['groups'][0]['count'] );
+		self::assertSame( 112, array_sum( $sample['counts'] ) );
+		self::assertSame( 101, array_sum( array_column( $sample['groups'], 'count' ) ) );
+	}
+
 	public function test_timestamped_frames_are_only_context(): void {
 		$data = "[01-Jan-2026 00:00:00 UTC] PHP Fatal error: failed\n[01-Jan-2026 00:00:01 UTC] PHP Stack trace:\n[01-Jan-2026 00:00:01 UTC] PHP   1. run() /srv/test.php:1\n[01-Jan-2026 00:00:01 UTC] #0 /test.php\n";
 		$sample = $this->analyze( $data );

@@ -29,6 +29,16 @@
 	margin-bottom: 12px;
 }
 
+.debugora .debugora-filters > *,
+.debugora .button {
+	max-width: 100%;
+	white-space: normal;
+}
+
+.debugora [hidden] {
+	display: none;
+}
+
 .debugora input[type="search"],
 .debugora select {
 	display: block;
@@ -40,7 +50,7 @@
 	cursor: pointer;
 }
 
-.debugora summary:focus-visible {
+.debugora :focus-visible {
 	outline: 2px solid #2271b1;
 	outline-offset: 4px;
 }
@@ -52,4 +62,5 @@
 
 .debugora pre {
 	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 }

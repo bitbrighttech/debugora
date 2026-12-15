@@ -50,7 +50,8 @@ final class Log_Parser {
 			$clean = json_decode( json_encode( $line, JSON_INVALID_UTF8_SUBSTITUTE ), true );
 			$cut   = $cut || $clean !== $line;
 			$time  = '';
-			if ( preg_match( '/^\[([^\]]{1,80})\]\s*/', $clean, $match ) && preg_match( '/\d{2}:\d{2}:\d{2}/', $match[1] ) ) {
+			if ( preg_match( '/^\[((\d{2}-[A-Z][a-z]{2}-\d{4} \d{2}:\d{2}:\d{2})(?: UTC| GMT| [+-]\d{4})?)\]\s*/', $clean, $match ) &&
+				self::valid_time( $match[2] ) ) {
 				$time  = $match[1];
 				$clean = substr( $clean, strlen( $match[0] ) );
 			}
@@ -61,8 +62,12 @@ final class Log_Parser {
 				}
 				$text               = $current['context'] . $clean . "\n";
 				$current['context'] = substr( $text, 0, self::MAX_TEXT );
-				$current['cut']     = $current['cut'] || $cut || strlen( $text ) > self::MAX_TEXT;
-				$limited            = $limited || $current['cut'];
+				// A byte cap can split the last UTF-8 character of an otherwise valid trace.
+				if ( strlen( $text ) > self::MAX_TEXT ) {
+					$current['context'] = preg_replace( '/(?:[\xc2-\xf4]|[\xe0-\xf4][\x80-\xbf]|[\xf0-\xf4][\x80-\xbf]{2})$/D', '', $current['context'] ) ?? '';
+				}
+				$current['cut'] = $current['cut'] || $cut || strlen( $text ) > self::MAX_TEXT;
+				$limited        = $limited || $current['cut'];
 				continue;
 			}
 			if ( null !== $current ) {
@@ -76,13 +81,20 @@ final class Log_Parser {
 		}
 		return array(
 			'entries' => $entries,
+			'lines'   => count( $lines ),
 			'limited' => $limited,
 		);
 	}
 
+	private static function valid_time( string $value ): bool {
+		$format = 'd-M-Y H:i:s';
+		$date   = \DateTimeImmutable::createFromFormat( $format, $value, new \DateTimeZone( 'UTC' ) );
+		return $date && $date->format( $format ) === $value;
+	}
+
 	private static function entry( string $line, string $time, bool $cut ): array {
 		$severity = 'unknown';
-		if ( preg_match( '/^(?:PHP\s+)?(Fatal error|Parse error|Warning|Notice|Deprecated)\s*:\s*/i', $line, $match ) ) {
+		if ( preg_match( '/^(?:PHP\s+)?(?:Core |Compile |Recoverable )?(Fatal error|Parse error|Warning|Notice|Deprecated)\s*:\s*/i', $line, $match ) ) {
 			$severity = strtolower( explode( ' ', $match[1] )[0] );
 			$line     = substr( $line, strlen( $match[0] ) );
 		}
@@ -107,7 +119,7 @@ final class Log_Parser {
 
 	private static function source( string $file ): string {
 		$path = '/' . ltrim( str_replace( '\\', '/', $file ), '/' );
-		if ( str_contains( $path, '/../' ) ) {
+		if ( str_contains( $path, '/../' ) || str_contains( $path, '/./' ) || substr_count( $path, '/wp-content/' ) > 1 ) {
 			return 'unknown';
 		}
 		if ( preg_match( '~/wp-content/(plugins|mu-plugins|themes)/[^/]+~', $path, $match ) ) {

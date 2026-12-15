@@ -25,6 +25,9 @@ final class Admin {
 
 	public function load(): void {
 		$this->authorize();
+		// WordPress may remove the Tools parent for roles without edit_posts.
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Initialize only an absent screen title before core calls strip_tags().
+		$GLOBALS['title'] ??= 'Debugora';
 		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
 	}
 
@@ -45,32 +48,65 @@ final class Admin {
 		$log       = Log_Reader::read( WP_CONTENT_DIR, WP_DEBUG_LOG );
 		$timestamp = time();
 		$sample    = isset( $log['data'] ) ? Error_Grouper::analyze( $log ) : null;
+		$snapshot  = $sample ? self::snapshot( $log ) : '';
 		$report    = $sample ? $this->report( $sample, $timestamp ) : '';
 		require dirname( __DIR__ ) . '/admin/dashboard.php';
 	}
 
-	public function download(): void {
+	// Key the sample identifier so it cannot be used to guess log contents offline.
+	private static function snapshot( array $log ): string {
+		return hash_hmac( 'sha256', $log['size'] . ':' . $log['mtime'] . ':' . $log['data'], wp_salt( 'nonce' ) );
+	}
+
+	private function verified_sample( string $action ): array {
 		$this->authorize();
-		if ( ! isset( $_POST['debugora_time'], $_POST['debugora_hash'] ) ||
-			! is_string( $_POST['debugora_time'] ) || ! is_string( $_POST['debugora_hash'] ) ) {
+		if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || 'POST' !== sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) {
+			header( 'Allow: POST' );
+			wp_die( esc_html__( 'POST required.', 'debugora' ), '', 405 );
+		}
+		if ( ! isset( $_POST['debugora_snapshot'], $_POST['debugora_selection'], $_POST['_wpnonce'] ) ||
+			! is_string( $_POST['debugora_snapshot'] ) || ! is_string( $_POST['debugora_selection'] ) || ! is_string( $_POST['_wpnonce'] ) ) {
 			wp_die( esc_html__( 'Invalid request.', 'debugora' ), '', 403 );
 		}
-		$timestamp = absint( $_POST['debugora_time'] );
-		$digest    = sanitize_text_field( wp_unslash( $_POST['debugora_hash'] ) );
-		check_admin_referer( 'debugora_export_' . $timestamp . '_' . $digest );
+		$snapshot  = sanitize_text_field( wp_unslash( $_POST['debugora_snapshot'] ) );
+		$selection = sanitize_text_field( wp_unslash( $_POST['debugora_selection'] ) );
+		$nonce     = sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) );
+		$format    = 'debugora_reveal' === $action ? '/^(?:0|[1-9]\d?)$/D' : '/^\d{10}_[a-f0-9]{64}$/D';
+		if ( ! preg_match( '/^[a-f0-9]{64}$/D', $snapshot ) || ! preg_match( $format, $selection ) ||
+			! wp_verify_nonce( $nonce, $action . '_' . $snapshot . '_' . $selection ) ) {
+			wp_die( esc_html__( 'Invalid or expired request.', 'debugora' ), '', 403 );
+		}
 
 		$log = Log_Reader::read( WP_CONTENT_DIR, WP_DEBUG_LOG );
-		if ( isset( $log['data'] ) ) {
-			$report = $this->report( Error_Grouper::analyze( $log ), $timestamp );
-			if ( hash_equals( hash( 'sha256', $report ), $digest ) ) {
-				header( 'Content-Type: text/plain; charset=utf-8' );
-				header( 'Content-Disposition: attachment; filename="debugora-report.txt"' );
-				header( 'X-Content-Type-Options: nosniff' );
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed plain text allowlist, already previewed byte for byte.
-				echo $report;
-				exit;
-			}
+		if ( ! isset( $log['data'] ) || ! hash_equals( self::snapshot( $log ), $snapshot ) ) {
+			wp_die( esc_html__( 'Sample changed or unavailable. Refresh Debugora.', 'debugora' ), '', 409 );
 		}
-		wp_die( esc_html__( 'The report changed. Return to Tools → Debugora and refresh the preview.', 'debugora' ), '', 409 );
+		return array( Error_Grouper::analyze( $log ), $selection );
+	}
+
+	public function reveal(): void {
+		list( $sample, $index ) = $this->verified_sample( 'debugora_reveal' );
+		if ( ! isset( $sample['groups'][ $index ] ) ) {
+			wp_die( esc_html__( 'Group unavailable.', 'debugora' ), '', 409 );
+		}
+		$group = $sample['groups'][ $index ];
+		$file  = $group['file'] ? $group['file'] . ':' . $group['line'] : '';
+		header( 'X-Content-Type-Options: nosniff' );
+		wp_send_json_success( array( $group['message'], $file, $group['context'] ) );
+	}
+
+	public function download(): void {
+		list( $sample, $selection ) = $this->verified_sample( 'debugora_export' );
+		list( $timestamp, $digest ) = explode( '_', $selection );
+		$report                     = $this->report( $sample, (int) $timestamp );
+		if ( ! hash_equals( hash( 'sha256', $report ), $digest ) ) {
+			wp_die( esc_html__( 'The report changed. Refresh the preview.', 'debugora' ), '', 409 );
+		}
+		header( 'Content-Type: text/plain; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="debugora-report.txt"' );
+		header( 'X-Content-Type-Options: nosniff' );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed plain text allowlist, already previewed byte for byte.
+		echo $report;
+		exit;
 	}
 }

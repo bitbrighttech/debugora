@@ -13,6 +13,7 @@ $files = [
 	'includes/class-error-grouper.php',
 	'includes/class-log-parser.php',
 	'includes/class-log-reader.php',
+	'includes/class-privacy.php',
 	'includes/class-report.php',
 	'languages/index.php',
 	'readme.txt',

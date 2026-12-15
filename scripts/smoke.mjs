@@ -8,7 +8,8 @@ import { loadConfig } from '@wordpress/env/lib/config';
 const zip = process.argv[2] === 'zip';
 process.env.WP_ENV_HOME = resolve('.local/wp-env');
 const config = await loadConfig(process.cwd(), zip ? '.wp-env.zip.json' : null);
-const port = zip ? 18889 : 18887;
+const port = config.env.development.port;
+assert(Number.isInteger(port) && port > 1024);
 const base = 'http://localhost:' + port;
 const dashboard = '/wp-admin/tools.php?page=debugora';
 const endpoint = '/wp-admin/admin-post.php';
@@ -22,7 +23,11 @@ const web = service('wordpress');
 const cli = service('cli');
 const wp = (...args) => docker('exec', cli, 'wp', ...args);
 const php = code => docker('exec', '-u', '1000', web, 'php', '-r', code);
-const fixture = readFileSync('packages/wordpress/tests/fixtures/private.txt', 'utf8');
+const fixture = Buffer.concat([
+	readFileSync('packages/wordpress/tests/fixtures/canaries.txt'),
+	Buffer.from('Notice: zxCanaryInvalid\xff\nNotice: zxCanaryControl\x01\n', 'latin1'),
+	Buffer.from('Warning: zxCanaryCut' + 'a'.repeat(4200) + '\nWarning: ' + 'b'.repeat(900) + '\n'),
+]);
 const path = 'wp-content/debug.log';
 const testUser = 'debugora_' + randomBytes(8).toString('hex');
 
@@ -36,9 +41,11 @@ if (zip) {
 	const archive = resolve('dist/debugora-wordpress-' + version + '.zip');
 	assert(!docker('inspect', '-f', '{{range .Mounts}}{{println .Destination}}{{end}}', web).includes('/plugins/debugora'));
 	docker('cp', archive, cli + ':/tmp/debugora.zip');
-	console.log(wp('plugin', 'install', '/tmp/debugora.zip', '--force', '--activate'));
+	const installed = php("echo is_dir('wp-content/plugins/debugora') ? 'yes' : 'no';");
+	console.log(installed === 'yes' ? 'Replacing previous build' : 'Clean installation');
+	console.log(wp('plugin', 'install', '/tmp/debugora.zip', ...(installed === 'yes' ? ['--force'] : []), '--activate'));
 	const files = docker('exec', web, 'find', 'wp-content/plugins/debugora', '-type', 'f').split('\n');
-	assert.equal(files.length, 12);
+	assert.equal(files.length, 13);
 	for (const file of files) {
 		const relative = file.slice('wp-content/plugins/debugora/'.length);
 		assert.match(relative, /^(?:(?:admin|includes|languages)\/)?[a-zA-Z0-9-]+(?:\.[a-z]+)?$/);
@@ -61,7 +68,7 @@ console.log('PASS activation and deactivation');
 // Issue short-lived local test sessions without printing credentials.
 function session(id) {
 	assert.match(id, /^\d+$/);
-	const result = JSON.parse(php("require 'wp-load.php'; $id=" + id + "; $exp=time()+300; $t=WP_Session_Tokens::get_instance($id)->create($exp); echo json_encode([$t,AUTH_COOKIE.'='.wp_generate_auth_cookie($id,$exp,'auth',$t).'; '.LOGGED_IN_COOKIE.'='.wp_generate_auth_cookie($id,$exp,'logged_in',$t)]);"));
+	const result = JSON.parse(php("require 'wp-load.php'; $id=" + id + "; $exp=time()+600; $t=WP_Session_Tokens::get_instance($id)->create($exp); echo json_encode([$t,AUTH_COOKIE.'='.wp_generate_auth_cookie($id,$exp,'auth',$t).'; '.LOGGED_IN_COOKIE.'='.wp_generate_auth_cookie($id,$exp,'logged_in',$t)]);"));
 	return { id, token: result[0], cookie: result[1] };
 }
 function request(url, user, form) {
@@ -74,7 +81,8 @@ function request(url, user, form) {
 }
 function writeFixture(data) {
 	const encoded = Buffer.from(data).toString('base64');
-	assert.equal(php("$f=fopen('wp-content/debug.log','xb'); echo fwrite($f,base64_decode('" + encoded + "')); fclose($f);"), String(Buffer.byteLength(data)));
+	// Fix mtime on our new fixture so metadata alone cannot detect a content change.
+	assert.equal(php("$p='wp-content/debug.log'; $f=fopen($p,'xb'); if (!$f) exit(1); $n=fwrite($f,base64_decode('" + encoded + "')); fclose($f); if (touch($p,1767225600)) echo $n;"), String(Buffer.byteLength(data)));
 }
 function removeFixture(data) {
 	const encoded = Buffer.from(data).toString('base64');
@@ -83,7 +91,44 @@ function removeFixture(data) {
 let activeFixture;
 let subscriber;
 let subId;
+let roleCreated = false;
+const leaks = /zxCanary|192\.0\.2\.193|2001:db8:ff|555-0198|eyJhbGci|example\.invalid/i;
+function clean(text) {
+	assert(!leaks.test(text), 'Unexpected fixture value in response');
+}
+function formFor(html, action) {
+	const form = { action };
+	for (const key of ['debugora_snapshot', 'debugora_selection', '_wpnonce']) {
+		form[key] = html.match(new RegExp('name="' + key + '" value="([^"]+)"'))?.[1];
+		assert(form[key]);
+	}
+	return form;
+}
+function privateResponse(response) {
+	assert.equal(response.status, 200);
+	assert.match(response.headers.get('cache-control'), /private.*no-store/);
+	clean(JSON.stringify([...response.headers]));
+}
+async function denied(response, status) {
+	assert.equal(response.status, status);
+	const body = await response.text();
+	clean(body);
+	assert(!body.includes('debugora-preview') && !body.includes('Sample occurrences'));
+}
+// Reproduce WordPress's expired (two ticks old) nonce for this synthetic session.
+function expired(form, user) {
+	const action = [form.action, form.debugora_snapshot, form.debugora_selection].join('_');
+	assert.match(action, /^[a-z0-9_]+$/);
+	assert.match(user.token, /^[a-zA-Z0-9]+$/);
+	return php("require 'wp-load.php'; echo substr(wp_hash((wp_nonce_tick()-2).'|" + action + "|" + user.id + "|" + user.token + "','nonce'),-12,10);");
+}
 const admin = session(wp('user', 'get', 'admin', '--field=ID'));
+async function browser(state) {
+	if (process.argv.includes('--browser')) {
+		const { checkBrowser } = await import('../packages/wordpress/tests/browser.mjs');
+		await checkBrowser(base + dashboard, admin.cookie, leaks, state);
+	}
+}
 try {
 	subId = wp('user', 'create', testUser, testUser + '@example.invalid', '--role=subscriber', '--porcelain');
 	subscriber = session(subId);
@@ -92,51 +137,101 @@ try {
 	const missing = await request(dashboard, admin);
 	assert.equal(missing.status, 200);
 	assert((await missing.text()).includes('No standard debug.log found.'));
+	await browser('No standard debug.log found.');
 	writeFixture('');
 	activeFixture = '';
 	assert((await (await request(dashboard, admin)).text()).includes('The log is empty.'));
+	await browser('The log is empty.');
 	removeFixture(activeFixture);
 	activeFixture = undefined;
 	console.log('PASS missing, empty, anonymous and subscriber access');
 
 	writeFixture(fixture);
 	activeFixture = fixture;
-	const response = await request(dashboard, admin);
-	assert.equal(response.status, 200);
-	assert.match(response.headers.get('cache-control'), /no-store/);
+	const response = await request(dashboard + '&path=ignored&file=../other', admin);
+	privateResponse(response);
 	const html = await response.text();
+	clean(html);
 	assert(html.includes('&lt;script&gt;alert(') && !html.includes('<script>alert("synthetic")'));
+	assert(html.includes('&lt;svg onload=') && !html.includes('<img src=x'));
+	assert(html.includes('[EMAIL HIDDEN]') && html.includes('[MESSAGE HIDDEN]') && html.includes('[PASSWORD HIDDEN]'));
 	assert(html.includes('data-source="plugin"') && html.includes('data-severity="fatal"'));
 	assert(html.includes('debugora/admin/admin.js') && html.includes('debugora/admin/admin.css'));
+	clean(await (await request('/wp-content/plugins/debugora/admin/admin.js')).text());
+	await denied(await request(dashboard, subscriber), 403);
+	await denied(await request(dashboard), 302);
 	const preview = html.match(/id="debugora-preview">([^<]*)<\/pre>/)?.[1];
-	assert(preview && preview.includes('fatal | inferred plugin | 1'));
-	assert(!/secret|example|synthetic|password|192\.0|private|token|\/srv/i.test(preview));
-	const form = { action: 'debugora_export' };
-	const exportForm = html.slice(html.indexOf('id="debugora-preview"'));
-	for (const key of ['debugora_time', 'debugora_hash', '_wpnonce']) {
-		form[key] = exportForm.match(new RegExp('name="' + key + '" value="([^"]+)"'))?.[1];
-		assert(form[key]);
+	assert(preview && preview.includes('fatal | inferred theme | 1'));
+	assert(!/secret|example|synthetic|password|192\.0|private|token|\/srv|Broken|\.php|alert|[a-f0-9]{64}/i.test(preview));
+	const form = formFor(html.slice(html.indexOf('id="debugora-preview"')), 'debugora_export');
+	assert.equal(form.debugora_selection.split('_')[1], createHash('sha256').update(preview).digest('hex'));
+	const reveal = formFor(html.split('data-severity="fatal"')[1], 'debugora_reveal');
+	for (const post of [form, reveal]) {
+		await denied(await request(endpoint, subscriber, post), 403);
+		await denied(await request(endpoint, null, post), 400);
+		await denied(await request(endpoint + '?action=' + post.action, admin), 405);
+		const { _wpnonce, ...missingNonce } = post;
+		await denied(await request(endpoint, admin, missingNonce), 403);
+		for (const nonce of ['invalid', expired(post, admin)]) {
+			await denied(await request(endpoint, admin, { ...post, _wpnonce: nonce }), 403);
+		}
+		await denied(await request(endpoint, admin, { ...post, debugora_selection: '99' }), 403);
+		await denied(await request(endpoint, admin, { ...post, debugora_snapshot: '0'.repeat(64) }), 403);
 	}
-	assert.equal((await request(endpoint, subscriber, form)).status, 403);
-	assert((await request(endpoint, null, form)).status >= 400);
-	assert.equal((await request(endpoint, admin, { ...form, _wpnonce: 'invalid' })).status, 403);
+	const raw = await request(endpoint, admin, reveal);
+	privateResponse(raw);
+	assert.match(raw.headers.get('content-type'), /^application\/json/);
+	assert.equal(raw.headers.get('x-content-type-options'), 'nosniff');
+	const details = (await raw.json()).data;
+	assert.equal(details.length, 3);
+	assert(details[0].includes('<script>') && details[1].includes('zxCanaryWindows') && details[2].includes('zxCanaryTrace'));
+	assert(!/zxCanary(?:KeyBody|Pass|Mail|Linux|Multiline)/.test(details.join('')));
+	clean(await (await request(dashboard, admin)).text());
 	const download = await request(endpoint, admin, form);
-	assert.equal(download.status, 200);
+	privateResponse(download);
 	assert.match(download.headers.get('content-type'), /^text\/plain/);
-	assert.match(download.headers.get('content-disposition'), /attachment/);
-	assert.match(download.headers.get('cache-control'), /private.*no-store/);
+	assert.equal(download.headers.get('content-disposition'), 'attachment; filename="debugora-report.txt"');
+	assert.equal(download.headers.get('x-content-type-options'), 'nosniff');
 	assert.equal(await download.text(), preview);
+	await browser('ready');
+	console.log('PASS masking, response source, escaping, action authorization, session nonces, bounded reveal and exact preview download');
+
+	wp('role', 'create', testUser, 'Synthetic diagnostics');
+	roleCreated = true;
+	wp('cap', 'add', testUser, 'read', 'manage_options');
+	wp('user', 'set-role', subId, testUser);
+	const custom = await request(dashboard, subscriber);
+	privateResponse(custom);
+	const page = await custom.text();
+	clean(page);
+	await denied(await request(endpoint, subscriber, reveal), 403);
+	privateResponse(await request(endpoint, subscriber, formFor(page.split('data-severity="fatal"')[1], 'debugora_reveal')));
+	privateResponse(await request(endpoint, subscriber, formFor(page.slice(page.indexOf('id="debugora-preview"')), 'debugora_export')));
+	wp('cap', 'remove', testUser, 'manage_options');
+	await denied(await request(dashboard, subscriber), 403);
+	await denied(await request(endpoint, subscriber, formFor(page.split('data-severity="fatal"')[1], 'debugora_reveal')), 403);
+	await denied(await request(endpoint, subscriber, formFor(page.slice(page.indexOf('id="debugora-preview"')), 'debugora_export')), 403);
+	console.log('PASS custom role, session isolation and capability revocation');
 	removeFixture(activeFixture);
 	activeFixture = undefined;
-	writeFixture("Notice: changed\n");
-	activeFixture = "Notice: changed\n";
-	assert.equal((await request(endpoint, admin, form)).status, 409);
-	console.log('PASS dashboard, escaping, private headers, export authorization, nonce, allowlist, preview equivalence and stale rejection');
+	const changed = Buffer.from(fixture);
+	const offset = changed.indexOf('zxCanaryPass');
+	assert(offset > 0);
+	changed[offset] = 88;
+	writeFixture(changed);
+	activeFixture = changed;
+	const fresh = await (await request(dashboard, admin)).text();
+	const normalizeTime = report => report.replace(/^Analysis UTC .*$/m, '');
+	assert.equal(normalizeTime(fresh.match(/id="debugora-preview">([^<]*)<\/pre>/)[1]), normalizeTime(preview));
+	assert.notEqual(formFor(fresh, 'debugora_reveal').debugora_snapshot, reveal.debugora_snapshot);
+	for (const post of [form, reveal]) await denied(await request(endpoint, admin, post), 409);
+	console.log('PASS changed content with unchanged size, mtime and diagnostic metadata rejects both actions');
 } finally {
 	for (const user of [admin, subscriber].filter(Boolean)) {
 		assert.match(user.token, /^[a-zA-Z0-9]+$/);
 		php("require 'wp-load.php'; WP_Session_Tokens::get_instance(" + user.id + ")->destroy('" + user.token + "');");
 	}
 	if (subId && wp('user', 'get', subId, '--field=user_login') === testUser) wp('user', 'delete', subId, '--yes');
+	if (roleCreated) wp('role', 'delete', testUser);
 	if (activeFixture !== undefined) removeFixture(activeFixture);
 }

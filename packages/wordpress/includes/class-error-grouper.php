@@ -43,6 +43,7 @@ final class Error_Grouper {
 		}
 		return array(
 			'bytes'   => strlen( $log['data'] ),
+			'lines'   => $parsed['lines'],
 			'limited' => $parsed['limited'],
 			'hidden'  => $hidden,
 			'counts'  => $counts,
