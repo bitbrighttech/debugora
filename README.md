@@ -4,11 +4,11 @@
 
 Debugora is an open-source developer diagnostics toolkit by BitBright Technologies. [Debugora for WordPress](packages/wordpress/readme.txt), its first integration, helps administrators review recent PHP errors from the standard WordPress debug log. It groups repeated entries, masks common sensitive values and exports a plain-text diagnostic report for review before sharing.
 
-**Debugora for WordPress 1.0.0** is the first stable integration. See the [release notes](docs/wordpress-1.0.0.md) and [local validation record](docs/phase-4a.md). The CLI and other platform integrations are [future possibilities](docs/roadmap.md).
+The WordPress integration is available from the [public GitHub repository](https://github.com/bitbrighttech/debugora). Version [1.0.0](docs/wordpress-1.0.0.md) is the first stable release. Version 1.0.1 is being prepared for WordPress.org review. The CLI and other platform integrations are [future possibilities](docs/roadmap.md).
 
 ## Install and use
 
-1. Obtain `debugora-wordpress-1.0.0.zip` from your maintainer or run `npm run build` from this version's checkout after setting up the tools below. Verify the SHA-256 against the trusted checksum. GitHub's source archives contain the entire repository and cannot be uploaded as the plugin.
+1. Download the `debugora-wordpress-<version>.zip` installation asset and its `.zip.sha256` file from [GitHub Releases](https://github.com/bitbrighttech/debugora/releases). Verify the SHA-256 against the published checksum. GitHub's automatic source archives contain the monorepo. To build from source, check out the corresponding release tag and run `npm run build` after setting up the tools below.
 2. On a single site with WordPress **6.6+** and PHP **8.3+**, go to **Plugins → Add New Plugin → Upload Plugin**. Upload and activate the ZIP.
 3. Open **Tools → Debugora** as a trusted administrator with `manage_options`. Check log status and choose **Refresh analysis** for a new sample.
 4. Filter by severity, inferred source or masked text. Choose **Most occurrences** to surface frequent groups. Expand a group to see its recognized timestamps in file order.
@@ -24,7 +24,7 @@ Debugora is an open-source developer diagnostics toolkit by BitBright Technologi
 
 ## Screenshots and verification
 
-See the [tested WordPress and PHP combinations](docs/phase-4a.md) and [dashboard screenshots](docs/phase-3.md#screenshots). The screenshots show the 0.3.0 dashboard with a synthetic log.
+The 1.0.1 screenshots use synthetic log data. View the [dashboard](docs/assets/wordpress/dashboard.png), [filtered groups](docs/assets/wordpress/filtered-details.png), [report preview](docs/assets/wordpress/report.png), [mobile dashboard](docs/assets/wordpress/mobile.png) and [missing log state](docs/assets/wordpress/missing-log.png). See the [1.0.1 validation record](docs/phase-4d.md) and [WordPress.org submission guide](docs/wordpress-org-submission.md).
 
 ## Develop locally
 
@@ -39,4 +39,4 @@ npm run wp:start
 
 Open [Tools → Debugora](http://localhost:18887/wp-admin/tools.php?page=debugora) on the local site. Follow the development guide for the isolated login, synthetic fixtures, browser checks and independent ZIP verification. [Development](docs/development.md) · [Architecture](docs/architecture.md)
 
-Read [Contributing](CONTRIBUTING.md) before opening a pull request. Report security issues through the [private reporting process](SECURITY.md). Debugora is licensed [GPL-2.0-or-later](LICENSE).
+Read [Contributing](CONTRIBUTING.md) before opening a pull request. Use synthetic examples in public issues and keep confidential logs and credentials private. Choose **Report a vulnerability** in [GitHub Security](https://github.com/bitbrighttech/debugora/security) for security issues. Debugora is licensed [GPL-2.0-or-later](LICENSE).

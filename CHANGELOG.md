@@ -1,5 +1,11 @@
 # Changelog
 
+## WordPress 1.0.1
+
+- Updated plugin metadata, WordPress.org contributor attribution and directory readme.
+- Updated private vulnerability reporting instructions.
+- Captured updated documentation screenshots using synthetic data and prepared the WordPress.org submission guide.
+
 ## WordPress 1.0.0
 
 - First stable WordPress integration. See the [release notes](docs/wordpress-1.0.0.md) for installation, verified environments and limitations.

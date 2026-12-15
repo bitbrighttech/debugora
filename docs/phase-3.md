@@ -12,7 +12,7 @@ WordPress owns the menu and the native expandable controls. The page adds wrappe
 
 ## Screenshots
 
-Captured on the running WordPress 7.2 lab with a freshly generated synthetic log. Images are cropped to the Debugora interface.
+The images below show Debugora 1.0.1 on WordPress 7.2 with synthetic data. The original release candidate captures are in the [WordPress 0.3.0 tag](https://github.com/bitbrighttech/debugora/tree/wordpress-v0.3.0/docs/assets/wordpress).
 
 ![Debugora dashboard with log status, sample counts, filters and the first error groups](assets/wordpress/dashboard.png)
 

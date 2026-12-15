@@ -11,3 +11,7 @@ The [local validation record](phase-4a.md) and [release notes](wordpress-1.0.0.m
 - [ ] With authorization, transition repository visibility, create the 1.0.0 GitHub release and publish the verified ZIP and checksum.
 - [ ] Assign post-release responsibility to the maintainer for issue triage, private reports, compatibility checks, security fixes and release notes.
 - [ ] Review WordPress.org directory requirements, naming, readme, licensing and support readiness before a separately authorized submission.
+
+## WordPress.org directory preparation
+
+Use the [submission guide](wordpress-org-submission.md) for the 1.0.1 ZIP, contributor account, review correspondence and post-approval SVN layout. See the [Phase 4D verification record](phase-4d.md) for local results and outstanding items. Confirm GPL-compatible artwork rights and the assigned slug before their respective publication steps. Directory review and GitHub release publication require separate maintainer authorization.

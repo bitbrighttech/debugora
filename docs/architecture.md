@@ -2,7 +2,7 @@
 
 Debugora is a local-first toolkit maintained by BitBright Technologies. Every package lives in this repository unless the maintainer changes that policy. Each package owns its language, dependencies, tests, distribution and version. Root npm commands coordinate development only. Extract shared code only after multiple integrations need the same behavior.
 
-## WordPress 1.0.0
+## WordPress
 
 A small bootstrap registers the Tools page on single sites. Any trusted user granted `manage_options` can analyze the standard log, including a custom role. The reader takes a trusted content directory from WordPress. It never accepts a request path. A bounded tail feeds a PHP parser and grouper independent of WordPress. A small Privacy class masks messages after grouping. The view escapes masked text at output. The report builder projects the analysis onto a fixed set of safe fields. Session nonces bind each protected action to its sample and selection. No diagnostic storage, external service or runtime package manager is required.
 

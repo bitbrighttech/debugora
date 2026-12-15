@@ -1,12 +1,15 @@
 <?php
 /**
  * Plugin Name: Debugora
- * Description: Read-only diagnostics for the standard WordPress debug log.
- * Version: 1.0.0
+ * Plugin URI: https://github.com/bitbrighttech/debugora
+ * Description: Local, read-only WordPress debug log analysis with error grouping, filtering and privacy-conscious diagnostics.
+ * Version: 1.0.1
  * Requires at least: 6.6
  * Requires PHP: 8.3
  * Author: BitBright Technologies
+ * Author URI: https://bitbright.co/
  * License: GPL-2.0-or-later
+ * License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
  * Text Domain: debugora
  * Domain Path: /languages
  *
@@ -36,7 +39,7 @@ if ( is_multisite() ) {
 	return;
 }
 
-define( 'DEBUGORA_VERSION', '1.0.0' );
+define( 'DEBUGORA_VERSION', '1.0.1' );
 require_once __DIR__ . '/includes/class-log-reader.php';
 require_once __DIR__ . '/includes/class-log-parser.php';
 require_once __DIR__ . '/includes/class-error-grouper.php';
