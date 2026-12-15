@@ -26,11 +26,13 @@ const php = code => docker('exec', '-u', '1000', web, 'php', '-r', code);
 const fixture = Buffer.concat([
 	readFileSync('packages/wordpress/tests/fixtures/canaries.txt'),
 	Buffer.from('Notice: zxCanaryInvalid\xff\nNotice: zxCanaryControl\x01\n', 'latin1'),
+	Buffer.from('Notice: zxCanaryNull\0\nWarning: zxCanaryVertical\v\r\n'),
 	Buffer.from('Notice: Repeated browser fixture\n'.repeat(3)),
 	Buffer.from('Warning: zxCanaryCut' + 'a'.repeat(4200) + '\nWarning: ' + 'b'.repeat(900) + '\n'),
 ]);
 const path = 'wp-content/debug.log';
 const testUser = 'debugora_' + randomBytes(8).toString('hex');
+const version = readFileSync('packages/wordpress/debugora.php', 'utf8').match(/Version: ([0-9.]+)/)[1];
 
 assert.equal(docker('port', web, '80/tcp'), '127.0.0.1:' + port);
 assert.equal(wp('option', 'get', 'siteurl'), base);
@@ -38,7 +40,6 @@ assert.equal(php("echo file_exists('wp-content/debug.log') || is_link('wp-conten
 	'Refusing to change an existing log. Use a clean isolated site.');
 console.log('WordPress', wp('core', 'version'), 'PHP', php('echo PHP_VERSION;'));
 if (zip) {
-	const version = readFileSync('packages/wordpress/debugora.php', 'utf8').match(/Version: ([0-9.]+)/)[1];
 	const archive = resolve('dist/debugora-wordpress-' + version + '.zip');
 	assert(!docker('inspect', '-f', '{{range .Mounts}}{{println .Destination}}{{end}}', web).includes('/plugins/debugora'));
 	docker('cp', archive, cli + ':/tmp/debugora.zip');
@@ -56,6 +57,7 @@ if (zip) {
 	}
 	console.log('PASS installed manifest and checksums');
 }
+assert.equal(wp('plugin', 'get', 'debugora', '--field=version'), version);
 wp('plugin', 'is-active', 'debugora');
 wp('plugin', 'deactivate', 'debugora');
 try {
@@ -156,6 +158,7 @@ try {
 	privateResponse(response);
 	const html = await response.text();
 	clean(html);
+	assert(html.includes('Version ' + version));
 	assert(html.includes('&lt;script&gt;alert(') && !html.includes('<script>alert("synthetic")'));
 	assert(html.includes('&lt;svg onload=') && !html.includes('<img src=x'));
 	assert(html.includes('[EMAIL HIDDEN]') && html.includes('[MESSAGE HIDDEN]') && html.includes('[PASSWORD HIDDEN]'));
@@ -165,7 +168,7 @@ try {
 	await denied(await request(dashboard, subscriber), 403);
 	await denied(await request(dashboard), 302);
 	const preview = previewFor(html);
-	assert(preview && preview.includes('fatal | inferred theme | 1'));
+	assert(preview?.startsWith('Debugora ' + version + '\n') && preview.includes('fatal | inferred theme | 1'));
 	assert(!/secret|example|synthetic|password|192\.0|private|token|\/srv|Broken|\.php|alert|[a-f0-9]{64}/i.test(preview));
 	const form = formFor(html.slice(html.indexOf('id="debugora-preview"')), 'debugora_export');
 	assert.equal(form.debugora_selection.split('_')[1], createHash('sha256').update(preview).digest('hex'));

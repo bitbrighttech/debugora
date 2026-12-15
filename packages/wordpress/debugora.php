@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Debugora
  * Description: Read-only diagnostics for the standard WordPress debug log.
- * Version: 0.3.0
+ * Version: 1.0.0
  * Requires at least: 6.6
  * Requires PHP: 8.3
  * Author: BitBright Technologies
@@ -36,7 +36,7 @@ if ( is_multisite() ) {
 	return;
 }
 
-define( 'DEBUGORA_VERSION', '0.3.0' );
+define( 'DEBUGORA_VERSION', '1.0.0' );
 require_once __DIR__ . '/includes/class-log-reader.php';
 require_once __DIR__ . '/includes/class-log-parser.php';
 require_once __DIR__ . '/includes/class-error-grouper.php';

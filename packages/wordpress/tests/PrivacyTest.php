@@ -5,6 +5,13 @@ use Debugora\{Error_Grouper, Log_Parser, Privacy, Report};
 use PHPUnit\Framework\TestCase;
 
 final class PrivacyTest extends TestCase {
+	public function test_malformed_edges_cannot_be_trimmed_into_visible_messages(): void {
+		$data = "Notice: ordinary\r\nNotice: zxCanaryNull\0\nWarning: zxCanaryVertical\v\r\n";
+		$sample = Error_Grouper::analyze( [ 'data' => $data, 'tail' => false ] );
+		self::assertSame( [ '[MESSAGE HIDDEN]', '[MESSAGE HIDDEN]', 'ordinary' ], array_map( Privacy::message( ... ), $sample['groups'] ) );
+		self::assertTrue( $sample['limited'] );
+	}
+
 	public function test_dashboard_and_report_are_separate_projections(): void {
 		$data = file_get_contents( __DIR__ . '/fixtures/canaries.txt' );
 		$data .= "Warning: zxCanaryBroken\xff\nWarning: zxCanaryNull\0body\nNotice: zxCanaryOversize" . str_repeat( 'x', 5000 ) . "\n";

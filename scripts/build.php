@@ -54,4 +54,9 @@ foreach ( $hashes as $name => $hash ) {
 	echo $name, PHP_EOL;
 }
 $zip->close();
-echo $path, PHP_EOL, hash_file( 'sha256', $path ), PHP_EOL;
+$digest = hash_file( 'sha256', $path );
+$checksum = $digest . '  ' . basename( $path ) . "\n";
+if ( false === $digest || file_put_contents( $path . '.sha256', $checksum ) !== strlen( $checksum ) ) {
+	throw new RuntimeException( 'Cannot write archive checksum.' );
+}
+echo $path, PHP_EOL, $digest, PHP_EOL;

@@ -1,11 +1,11 @@
 # Phase 4 release checklist
 
-The maintainer must explicitly authorize Phase 4 and each remote publication step. The Phase 3 candidate is WordPress 0.3.0. The first stable target is WordPress 1.0.0.
+The [local validation record](phase-4a.md) and [release notes](wordpress-1.0.0.md) cover WordPress 1.0.0. The maintainer must separately authorize private push and remote validation in Phase 4B and public publication in Phase 4C.
 
-- [ ] Review the final source, licenses and dependency locks. Repeat privacy, access-control, masking, stale-action and hostile-input regression checks.
-- [ ] Review all reachable Git history and the candidate ZIP for secrets, private logs, customer data and development credentials. Resolve any findings before sharing.
-- [ ] Verify README, tested compatibility claims, package docs, changelog, plugin header and stable metadata for 1.0.0.
-- [ ] Build the final ZIP, inspect its allowlist, independently install it, run Plugin Check and verify the release SHA-256.
+- [x] Review the final source, licenses and dependency locks. Repeat privacy, access-control, masking, stale-action and hostile-input regression checks.
+- [x] Review local reachable Git history and the candidate ZIP for secrets, private logs, customer data and development credentials.
+- [x] Verify README, tested compatibility claims, package docs, changelog, plugin header and stable metadata for 1.0.0.
+- [x] Build the final ZIP twice, inspect its allowlist, independently install it, test the upgrade, run Plugin Check and verify the release SHA-256.
 - [ ] With authorization, push to the private GitHub repository and check actual GitHub Actions runs on the release commit.
 - [ ] Review branch and release permissions, repository and account security settings, and secret protections available for the repository. Confirm private vulnerability reporting availability and document a real private route before making the repository public. Validate or enable GitHub private vulnerability reporting when available.
 - [ ] With authorization, transition repository visibility, create the 1.0.0 GitHub release and publish the verified ZIP and checksum.

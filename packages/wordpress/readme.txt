@@ -2,7 +2,7 @@
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 0.3.0
+Stable tag: 1.0.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -10,15 +10,15 @@ Debug smarter. Build better. Local, read-only diagnostics for the standard WordP
 
 == Description ==
 
-Debugora 0.3.0 by BitBright Technologies is a development release candidate. Open Tools → Debugora with the manage_options capability on a single site. Check debug settings, review severity counts and grouped entries, and filter or sort locally. Source labels are inferred from file locations and can help narrow an investigation.
+Debugora 1.0.0 is the first stable WordPress integration by BitBright Technologies. Open Tools → Debugora with the manage_options capability on a single site. Check debug settings, review severity counts and grouped entries, and filter or sort locally. Source labels are inferred from file locations. Verify the cause independently.
 
 Default masking runs on the server and is best-effort. Keep diagnostics private. Only reveal an individual group after you stop sharing your screen. Return to masked view removes the displayed revealed text. Changing filters or sort order, expanding another group and refreshing also clear the revealed view. Browser developer tools or extensions can still retain a response. Filters, alternate sorting and disclosure require JavaScript.
 
-Restrict direct web access to debug.log at the server, limit production debugging and manage file access and retention. Report security issues privately using the security policy at https://github.com/bitbrighttech/debugora/blob/main/SECURITY.md. Use synthetic examples in public issues.
+Restrict direct web access to debug.log at the server. An exposed file can bypass WordPress access checks entirely. Limit production debugging, manage file access and retention, use HTTPS and exclude admin responses from shared caches. Trust everyone granted manage_options with the full log. Report security issues privately to BitBright Technologies. See https://github.com/bitbrighttech/debugora/blob/main/SECURITY.md when available. Use synthetic examples in public issues.
 
 == Installation ==
 
-1. Upload the distribution ZIP under Plugins → Add New Plugin → Upload Plugin.
+1. Upload debugora-wordpress-1.0.0.zip under Plugins → Add New Plugin → Upload Plugin. For an upgrade, review the versions and choose Replace current with uploaded.
 2. Activate Debugora on a single site.
 3. Open Tools → Debugora. Choose Refresh analysis when the log changes. Review the preview before downloading or sharing the report.
 
@@ -46,7 +46,7 @@ No. Recognized patterns are masked on the server. Unusual formats and unrecogniz
 
 = What does the diagnostic report contain? =
 
-The plain-text report includes software versions, debug flags, UTC analysis time, sampling metadata, severity totals and the severity, inferred category and count for retained groups. It excludes log messages, log timestamps, paths and traces. Visual filters and sorting leave its scope unchanged. Refresh and review the preview again if your report expires or the log changes.
+The plain-text report includes software versions, debug flags, UTC analysis time, sampling metadata, severity totals and the severity, inferred category and count for retained groups. It excludes log messages, log timestamps, paths and traces. Versions and counts can still reveal site characteristics. Keep downloads private. Visual filters and sorting leave its scope unchanged. Refresh and review the preview again if your report expires or the log changes.
 
 = Are custom log paths supported? =
 
@@ -61,6 +61,10 @@ No. Use Debugora on a single-site WordPress installation.
 Debugora samples up to the newest 2 MiB and 4,000 physical lines. Long raw lines and retained trace context are capped at 4,096 bytes each. The dashboard shows at most 100 recently encountered distinct groups. Totals count entries in the sample.
 
 == Changelog ==
+
+= 1.0.0 =
+* First stable WordPress release with bounded read-only analysis, server-side masking, protected group details and metadata-only reports.
+* Hide malformed records containing NUL or vertical tab even when trimming would remove the control character.
 
 = 0.3.0 =
 * Refined the dashboard, log status, accessible severity shortcuts, filtering, sorting and masked group details.

@@ -13,7 +13,11 @@ Protect log contents, access to a single site's administration and the integrity
 | Huge or malformed log | Bound bytes, lines, entry size, context and groups. Mask only retained summaries. No background work. | Repeated authorized requests still consume resources. PHP limits and site availability remain host concerns. |
 | Dependency, CI or build compromise | No runtime packages, locked tools, reviewed plugin installer, full action commit pins, read-only CI permissions, ordinary pull_request, no publishing or explicit secrets, archive allowlist. | Review diffs and dependency updates, use isolated runners and withhold secrets from untrusted code. Runner images, tool downloads and upstream services can change. |
 
-## Findings in the baseline
+## WordPress 1.0.0 review
+
+**Low, privacy, corrected.** Trimming removed trailing NUL or vertical tab before the dashboard could identify a malformed message. The parser now flags affected records before trimming. The default view hides the message and the grouper keeps it separate. The issue affected authorized viewers. No access-control bypass was observed. See [Phase 4A](phase-4a.md) for evidence and remaining limits.
+
+## Findings in the Phase 2 baseline
 
 - **Critical, high and medium** — no confirmed vulnerability at these levels in the reviewed scope.
 - **Low, privacy** — the authorized dashboard returned raw messages and traces even while collapsed. This created accidental sharing risk. No unauthorized access was established. Addressed by server-side masking and a separate single-group action.

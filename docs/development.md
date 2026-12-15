@@ -35,7 +35,7 @@ The launcher isolates WP_ENV_HOME under ignored `.local/`, clears inherited wp-e
 | `npm run standards` | Check runtime PHP and admin styles with WordPress Core and Extra rules |
 | `npm run validate` | Validate Composer metadata and platform, lint PHP and JS, run PHPUnit and coding standards |
 | `npm run smoke` | Exercise the running development site over local HTTP and WP-CLI |
-| `npm run build` | Build and reopen the versioned ZIP, verify the allowlist and SHA-256 of every entry |
+| `npm run build` | Build and reopen the versioned ZIP, verify the allowlist and SHA-256 of every entry, then write the adjacent `.zip.sha256` file |
 | `npm run zip:start` | Start the isolated compatibility site |
 | `npm run zip:smoke` | Install or replace Debugora on that site from the built ZIP, compare installed checksums and repeat smoke checks |
 | `npm run zip:stop` | Stop only the ZIP site |
@@ -44,9 +44,9 @@ Run smoke tests only on the dedicated synthetic sites. The harness checks site U
 
 For a complete distribution check, run build, zip:start, zip:smoke and zip:stop in that order. The ignored ZIP contains one debugora directory with the entry point, admin assets, includes, languages placeholder, readme.txt and LICENSE. Never distribute the full development checkout.
 
-## Regression and release candidate checks
+## Regression and release checks
 
-See [Phase 3 results and manual steps](phase-3.md) and the [Phase 2 baseline](phase-2.md). Run `npm run benchmark` for disposable local samples up to 100 MiB. Run `npm audit`, `composer --working-dir=packages/wordpress audit --locked` and `git diff --check` separately.
+See [1.0.0 validation](phase-4a.md), [Phase 3 results and manual steps](phase-3.md) and the [Phase 2 baseline](phase-2.md). Run `npm run benchmark` for disposable local samples up to 100 MiB. Run `npm audit`, `composer --working-dir=packages/wordpress audit --locked` and `git diff --check` separately.
 
 For optional headless tests use a disposable site with no log. Install Chrome and put Playwright in ignored storage. These PowerShell variables apply to the current shell. No plugin dependencies are added.
 
@@ -58,7 +58,7 @@ node .local/browser/node_modules/playwright/cli.js install firefox
 npm.cmd run smoke -- --browser
 ```
 
-For a dashboard-scoped accessibility scan, install `axe-core` into ignored local storage and point `DEBUGORA_AXE` to its `axe.min.js` before running the browser suite. Browser coverage includes the five viewport widths, keyboard interaction, RTL direction, CSS zoom, filters, sorting, cancellation races and report equivalence. Review the active page manually as well.
+For a dashboard-scoped accessibility scan, install `axe-core` into ignored local storage and point `DEBUGORA_AXE` to its `axe.min.js` before running the browser suite. Use `npm run zip:smoke -- --browser` on a disposable ZIP site to test the installed plugin. Browser coverage includes the five viewport widths, keyboard interaction, RTL direction, CSS zoom, filters, sorting, cancellation races and report equivalence. Review the active page manually as well.
 
 Use a fresh checkout or ignored archive copy for other pairs. In the copy only, vary the WordPress release in `core` (for example `WordPress/WordPress#6.6`), PHP version and two free numeric ports in .wp-env.zip.json. Use the existing wrapper sequence. The smoke harness uses the resolved port, verifies the actual URL and binding and reports installed versions. Confirm the versions match the intended pair. Keep historical sites isolated and stop them promptly.
 

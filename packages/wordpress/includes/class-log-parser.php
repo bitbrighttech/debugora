@@ -31,9 +31,11 @@ final class Log_Parser {
 			$next    = false === $next ? $end : $next;
 			$length  = $next - $cursor;
 			$limited = $limited || $length > self::MAX_TEXT;
+			$raw     = substr( $data, $end - $next, min( self::MAX_TEXT, $length ) );
+			// Flag malformed records before trim() can discard NUL or vertical tab.
 			$lines[] = array(
-				trim( substr( $data, $end - $next, min( self::MAX_TEXT, $length ) ) ),
-				$length > self::MAX_TEXT || ( 0 === $cursor && $partial ),
+				trim( $raw ),
+				$length > self::MAX_TEXT || ( 0 === $cursor && $partial ) || false !== strpbrk( $raw, "\0\v" ),
 			);
 			$cursor  = $next + 1;
 		}

@@ -9,6 +9,32 @@ final class AnalysisTest extends TestCase {
 		return Error_Grouper::analyze( compact( 'data', 'tail' ) );
 	}
 
+	public function test_original_manual_sample_totals_on_independent_synthetic_data(): void {
+		$cases = [
+			'Fatal error' => [ 3 ],
+			'Parse error' => [ 2 ],
+			'Warning'     => [ 11, 7, 4, 2 ],
+			'Notice'      => [ 4, 4, 3, 1 ],
+			'Deprecated'  => [ 4, 3, 1 ],
+		];
+		$data = '';
+		$second = 0;
+		foreach ( $cases as $severity => $groups ) {
+			foreach ( $groups as $id => $count ) {
+				for ( $i = 0; $i < $count; ++$i ) {
+					$line = sprintf( '[01-Jan-2026 00:00:%02d UTC] PHP %s: Synthetic event %d ', $second++, $severity, $id );
+					$data .= str_pad( $line, 'Notice' === $severity ? 190 : 191, '.' ) . "\n";
+				}
+			}
+		}
+		$sample = $this->analyze( $data );
+		self::assertSame( 9396, $sample['bytes'] );
+		self::assertSame( 49, array_sum( $sample['counts'] ) );
+		self::assertSame( [ 3, 2, 24, 12, 8, 0 ], array_values( $sample['counts'] ) );
+		self::assertCount( 13, $sample['groups'] );
+		self::assertFalse( $sample['limited'] || $sample['hidden'] );
+	}
+
 	public function test_formats_and_log_order(): void {
 		$sample = $this->analyze( file_get_contents( __DIR__ . '/fixtures/sample.txt' ) );
 		self::assertFalse( $sample['limited'] );

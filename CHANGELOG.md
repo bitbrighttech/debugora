@@ -1,5 +1,11 @@
 # Changelog
 
+## WordPress 1.0.0
+
+- First stable WordPress integration. See the [release notes](docs/wordpress-1.0.0.md) for installation, verified environments and limitations.
+- Hide malformed records containing NUL or vertical tab before trimming can remove evidence of the control character.
+- Add regression coverage for malformed message edges, the original manual sample totals and installed version consistency. Generate a SHA-256 file with each validated distribution ZIP.
+
 ## WordPress 0.3.0 (release candidate)
 
 - Refined the Tools dashboard with log status, sample facts, severity buttons, clear empty states and a compact report preview.

@@ -2,9 +2,9 @@
 
 Debugora is a local-first toolkit maintained by BitBright Technologies. Every package lives in this repository unless the maintainer changes that policy. Each package owns its language, dependencies, tests, distribution and version. Root npm commands coordinate development only. Extract shared code only after multiple integrations need the same behavior.
 
-## WordPress 0.3.0
+## WordPress 1.0.0
 
-A small bootstrap registers the Tools page on single sites. Only administrators with manage_options can analyze the standard log. The reader takes a trusted content directory from WordPress. It never accepts a request path. A bounded tail feeds a PHP parser and grouper independent of WordPress. A small Privacy class masks messages after grouping. The view escapes masked text at output. The report builder projects the analysis onto a fixed set of safe fields. Session nonces bind each protected action to its sample and selection. No database state, external service or runtime package manager is required.
+A small bootstrap registers the Tools page on single sites. Any trusted user granted `manage_options` can analyze the standard log, including a custom role. The reader takes a trusted content directory from WordPress. It never accepts a request path. A bounded tail feeds a PHP parser and grouper independent of WordPress. A small Privacy class masks messages after grouping. The view escapes masked text at output. The report builder projects the analysis onto a fixed set of safe fields. Session nonces bind each protected action to its sample and selection. No diagnostic storage, external service or runtime package manager is required.
 
 The ZIP is assembled from explicit runtime paths plus the repository license. Tests, tooling and development credentials stay outside the distribution.
 
@@ -20,7 +20,7 @@ The ZIP is assembled from explicit runtime paths plus the repository license. Te
 
 ## Privacy boundary
 
-**Default view.** The server groups first to keep distinct errors distinct. It masks common credential assignments, headers, URLs, addresses and other recognized patterns in at most 100 bounded messages. It may hide the whole suffix. Unclassified, control-containing, incomplete or repaired entries and regex failures get a generic label. Parsed filenames and trace text never enter default HTML. Timestamp fields have a restricted format and calendar validation. Free text may still contain sensitive data.
+**Default view.** The server groups first to keep distinct errors distinct. It masks common credential assignments, headers, URLs, addresses and other recognized patterns in at most 100 bounded messages. It may hide the whole suffix. The parser flags NUL and vertical tab before trimming. Unclassified, incomplete or repaired entries, messages with remaining control characters and regex failures get a generic label. Parsed filenames and trace text never enter default HTML. Timestamp fields have a restricted format and calendar validation. Free text may still contain sensitive data.
 
 **One group.** When an administrator chooses disclosure, JavaScript makes a same-origin authenticated POST to admin-post.php. This keeps the main page a masked GET, including on refresh. The server checks single-site scope, manage_options, method, fields and a session nonce bound to the action, keyed sample identifier and group index. Only then does it read the current log and compare an HMAC over size, modification time and sampled bytes. A mismatch or missing group requires a refresh. Only the selected parsed message, location and bounded trace are returned in private no-store JSON. The page uses textContent, aborts pending requests and clears details when hidden, replaced, filtered or navigated away. Without JavaScript the reveal controls stay hidden.
 

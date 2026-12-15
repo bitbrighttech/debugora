@@ -4,11 +4,11 @@
 
 Debugora is an open-source developer diagnostics toolkit by BitBright Technologies. [Debugora for WordPress](packages/wordpress/readme.txt), its first integration, helps administrators review recent PHP errors from the standard WordPress debug log. It groups repeated entries, masks common sensitive values and exports a plain-text diagnostic report for review before sharing.
 
-Version **0.3.0** is a local WordPress release candidate. WordPress is the available integration. The [roadmap](docs/roadmap.md) tracks the first stable release target of 1.0.0 and possible future packages.
+**Debugora for WordPress 1.0.0** is the first stable integration. See the [release notes](docs/wordpress-1.0.0.md) and [local validation record](docs/phase-4a.md). The CLI and other platform integrations are [future possibilities](docs/roadmap.md).
 
 ## Install and use
 
-1. Build `debugora-wordpress-0.3.0.zip` with `npm run build` after setting up the tools below, or obtain a verified ZIP from your maintainer.
+1. Obtain `debugora-wordpress-1.0.0.zip` from your maintainer or run `npm run build` from this version's checkout after setting up the tools below. Verify the SHA-256 against the trusted checksum. GitHub's source archives contain the entire repository and cannot be uploaded as the plugin.
 2. On a single site with WordPress **6.6+** and PHP **8.3+**, go to **Plugins → Add New Plugin → Upload Plugin**. Upload and activate the ZIP.
 3. Open **Tools → Debugora** as a trusted administrator with `manage_options`. Check log status and choose **Refresh analysis** for a new sample.
 4. Filter by severity, inferred source or masked text. Choose **Most occurrences** to surface frequent groups. Expand a group to see its recognized timestamps in file order.
@@ -24,7 +24,7 @@ Version **0.3.0** is a local WordPress release candidate. WordPress is the avail
 
 ## Screenshots and verification
 
-See the [dashboard screenshots and compatibility results](docs/phase-3.md). The screenshots use a synthetic WordPress log.
+See the [tested WordPress and PHP combinations](docs/phase-4a.md) and [dashboard screenshots](docs/phase-3.md#screenshots). The screenshots show the 0.3.0 dashboard with a synthetic log.
 
 ## Develop locally
 
