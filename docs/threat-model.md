@@ -19,7 +19,7 @@ An attacker can fabricate a plausible PHP error, path or count or embed instruct
 
 Manual sharing transfers data to a tool outside Debugora's control. Review even masked clues, verify recommendations and limit agent access to explicitly authorized nonproduction workspaces. A template cannot enforce an agent's permissions. No prompt is added to the report.
 
-An authenticated POST uses its own nonce, capability recheck and current sample digest. Submitted diagnostic fields are ignored. Prompt generation and raw disclosure share one active view. Switching cancels pending work and invalidates stale callbacks. Textarea edits never enter a form. Copy requires a click and uses only the displayed text. Manual edits bypass masking. Clipboard managers, extensions, browser recovery and already-started clipboard writes remain outside the plugin's control.
+An authenticated POST uses its own nonce, capability recheck and current sample digest. Submitted diagnostic fields are ignored. Prompt generation and raw disclosure share one active view. Switching cancels pending work and invalidates stale callbacks. Textarea edits never enter a form. Copy requires a click and uses only the displayed text. Manual edits bypass masking. A fabricated label can still bias a diagnosis. Omit unclassified messages, request redacted context and independently reproduce the issue before acting. Clipboard managers, extensions, browser recovery and already-started clipboard writes remain outside the plugin's control.
 
 ## WordPress 1.0.0 review
 

@@ -35,6 +35,9 @@ final class Prompt_Generator {
 		if ( false === $json ) {
 			return null;
 		}
+		if ( ! isset( $context['masked_message'] ) ) {
+			$profile .= ' No reliable message classification is available. Ask for a redacted error summary and reproduction steps before diagnosing.';
+		}
 		$prompt = $profile . "\n\n" . self::SAFETY . "\n\nDiagnostic data (JSON):\n" . $json;
 		return strlen( $prompt ) <= self::MAX_BYTES ? $prompt : null;
 	}

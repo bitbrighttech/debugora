@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Debugora
  * Plugin URI: https://github.com/bitbrighttech/debugora
- * Description: Local, read-only WordPress debug log analysis with error grouping, filtering and privacy-conscious diagnostics.
- * Version: 1.0.1
+ * Description: Review grouped WordPress errors, export metadata reports and prepare masked debugging prompts locally for manual sharing.
+ * Version: 1.1.0
  * Requires at least: 6.6
  * Requires PHP: 8.3
  * Author: BitBright Technologies
@@ -39,7 +39,7 @@ if ( is_multisite() ) {
 	return;
 }
 
-define( 'DEBUGORA_VERSION', '1.0.1' );
+define( 'DEBUGORA_VERSION', '1.1.0' );
 require_once __DIR__ . '/includes/class-log-reader.php';
 require_once __DIR__ . '/includes/class-log-parser.php';
 require_once __DIR__ . '/includes/class-error-grouper.php';

@@ -12,6 +12,35 @@ final class PromptTest extends TestCase {
 		return Error_Grouper::analyze( [ 'data' => $data, 'tail' => false ] );
 	}
 
+	public function test_realistic_clues_and_missing_context_across_profiles(): void {
+		$cases = [
+			'Warning: Undefined array key "zxKey"' => 'Undefined array key',
+			'Warning: Undefined variable $zxName' => 'Undefined variable',
+			'Fatal error: Uncaught Error: Call to undefined function zxHook()' => 'Call to undefined function',
+			'Fatal error: Uncaught TypeError: zxHook(): Argument #1 must be of type int' => 'TypeError',
+			'Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 512 bytes)' => 'Memory exhausted',
+			'Notice: Function zxHook is deprecated since version 6.6!' => 'Deprecated function',
+			'Warning: require_once(/srv/zxPrivate.php): Failed to open stream in /srv/wp-content/plugins/zxTool/plugin.php:25' => 'File inclusion',
+			'Fatal error: Uncaught Error: Call to a member function zxMethod() on null in /srv/wp-content/themes/zxTheme/functions.php:9' => 'Call to a member function',
+			'Parse error: syntax error, unexpected token "zxName"' => 'syntax error',
+			'WordPress database error SELECT zxPrivate FROM zxTable' => null,
+			'zxUnknown' => null,
+			"Warning: Undefined variable zxInvalid\xff" => null,
+		];
+		foreach ( $cases as $line => $clue ) {
+			$sample = self::analyze( "PHP $line\n" );
+			foreach ( [ 'chatgpt', 'claude', 'universal', 'codex', 'claude-code' ] as $target ) {
+				$prompt = Prompt_Generator::generate( $target, $sample, 0, self::ENVIRONMENT );
+				self::assertNotNull( $prompt );
+				self::assertDoesNotMatchRegularExpression( '~zx|/srv|SELECT|134217728~', $prompt );
+				[ $instructions, $json ] = explode( "\n\nDiagnostic data (JSON):\n", $prompt );
+				$data = json_decode( $json, true, 8, JSON_THROW_ON_ERROR );
+				self::assertSame( $clue ? $clue . ' [details hidden]' : null, $data['masked_message'] ?? null );
+				self::assertSame( null === $clue, str_contains( $instructions, 'redacted error summary' ) );
+			}
+		}
+	}
+
 	public function test_profiles_selection_and_report_independence(): void {
 		$sample = self::analyze( self::WARNING . self::WARNING . "Notice: zxOther\n" );
 		$report = Report::build( $sample, 123, '7.2', true, true );

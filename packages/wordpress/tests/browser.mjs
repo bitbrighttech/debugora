@@ -166,6 +166,24 @@ export async function checkBrowser(url, cookie, leaks, state) {
 				await fits();
 				if (width === 375) await capture('mobile');
 			}
+			if (engine === chromium && process.env.DEBUGORA_NATIVE_CLIPBOARD === '1') {
+				// Opt in only on an isolated test desktop. Never read before a successful synthetic write.
+				await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(url).origin });
+				await text.fill(generated + '\nSynthetic edit');
+				await copy.click();
+				await panel.getByText('Prompt copied.').waitFor();
+				// Windows can expose native CRLF. Verify both the transport and the editor value.
+				const exact = await text.evaluate(async (el, windows) => {
+					const native = await navigator.clipboard.readText();
+					const pasted = document.createElement('textarea');
+					pasted.value = native;
+					return pasted.value === el.value && (native === el.value ||
+						(windows && native === el.value.replaceAll('\n', '\r\n')));
+				}, process.platform === 'win32');
+				assert(exact);
+				await context.clearPermissions();
+				console.log('PASS native Chrome clipboard round trip for synthetic edited prompt');
+			}
 			await page.evaluate(() => {
 				Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
 					writeText: async value => { window.lastCopy = value; },

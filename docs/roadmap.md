@@ -9,7 +9,7 @@
 | 4 | First stable public release (1.0.0) and directory submission preparation (1.0.1). See the [release checklist](release-checklist.md). |
 | 5A | WordPress 1.1.0 foundation for local, single-group debugging prompts. See [examples](phase-5a.md). |
 | 5B | [Dashboard integration](phase-5b.md) with administrator-initiated generation, editable preview and deliberate copying |
-| 5C | Integration, compatibility and package verification, then publication preparation |
+| 5C | [Local release audit and packaging](phase-5c.md) for [WordPress 1.1.0](wordpress-1.1.0.md). Publication requires separate authorization. |
 | 6 | Configuration and environment diagnostics |
 | 7 | AI agent and MCP diagnostics |
 | 8 | Additional platform integrations driven by demand |

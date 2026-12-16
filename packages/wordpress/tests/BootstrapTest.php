@@ -26,6 +26,7 @@ final class BootstrapTest extends TestCase {
 		$root    = dirname( __DIR__ );
 		$version = preg_quote( DEBUGORA_VERSION, '/' );
 		self::assertMatchesRegularExpression( '/^ \* Version: ' . $version . '\r?$/m', file_get_contents( $root . '/debugora.php' ) );
+		self::assertStringContainsString( "define( 'DEBUGORA_VERSION', '" . DEBUGORA_VERSION . "' );", file_get_contents( $root . '/debugora.php' ) );
 		self::assertMatchesRegularExpression( '/^Stable tag: ' . $version . '\r?$/m', file_get_contents( $root . '/readme.txt' ) );
 	}
 

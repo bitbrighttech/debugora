@@ -26,7 +26,7 @@ The ZIP is assembled from explicit runtime paths plus the repository license. Te
 
 After dashboard masking, only recognized PHP error phrases survive. Variable arguments are discarded. A lexical check accepts bounded PHP paths under conventional WordPress directories, removes absolute prefixes, replaces component directories and masks filenames outside a short list. A line requires an accepted location. No logged path is opened. Source hints can be forged.
 
-The generator appends one untrusted JSON object and rejects output over 8 KiB as a whole. This projection is independent of the metadata-only report and the unmasked disclosure.
+File inclusion, deprecated functions and memory exhaustion use fixed classifications without arguments, identifiers or byte counts. When no reliable message class survives, both profiles ask for a redacted summary and reproduction steps. The generator appends one untrusted JSON object and rejects output over 8 KiB as a whole. This projection is independent of the metadata-only report and the unmasked disclosure.
 
 ## Dashboard prompts (Phase 5B)
 

@@ -72,6 +72,15 @@ final class Context_Builder {
 	 * Return only recognized diagnostic phrases, never a captured argument.
 	 */
 	private static function message( string $masked ): ?string {
+		if ( preg_match( '/^Function [a-z0-9_]{1,128}(?:\(\))? is deprecated\b/i', $masked ) ) {
+			return 'Deprecated function [details hidden]';
+		}
+		if ( preg_match( '/^Allowed memory size of .{1,64} bytes exhausted\b/i', $masked ) ) {
+			return 'Memory exhausted [details hidden]';
+		}
+		if ( preg_match( '/^(?:include|require)(?:_once)?\(/i', $masked ) ) {
+			return 'File inclusion [details hidden]';
+		}
 		$phrases = array(
 			'Undefined array key',
 			'Undefined variable',
