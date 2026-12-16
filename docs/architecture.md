@@ -26,7 +26,13 @@ The ZIP is assembled from explicit runtime paths plus the repository license. Te
 
 After dashboard masking, only recognized PHP error phrases survive. Variable arguments are discarded. A lexical check accepts bounded PHP paths under conventional WordPress directories, removes absolute prefixes, replaces component directories and masks filenames outside a short list. A line requires an accepted location. No logged path is opened. Source hints can be forged.
 
-The generator appends one untrusted JSON object and rejects output over 8 KiB as a whole. This projection is independent of the metadata-only report and the unmasked disclosure. Phase 5A introduces no route, admin action, clipboard access or storage.
+The generator appends one untrusted JSON object and rejects output over 8 KiB as a whole. This projection is independent of the metadata-only report and the unmasked disclosure.
+
+## Dashboard prompts (Phase 5B)
+
+One initially hidden panel moves into the selected group. The browser posts only the action, session nonce, keyed snapshot, original group index and assistant ID to the authenticated [admin-post hook](https://developer.wordpress.org/reference/hooks/admin_post_action/). The dedicated debugora_prompt nonce binds the snapshot and index. The shared verifier checks single-site scope, manage_options, POST, exact fields and the current sample HMAC before regrouping. The generator validates the selected group and target using server versions and settings. Responses are private and no-store. A changed sample returns HTTP 409.
+
+The initial HTML contains no prompt. JavaScript writes the response to an unnamed textarea outside all forms. Regeneration discards edits. Only an explicit copy reads the visible value into the Clipboard API. If unavailable or denied, the panel selects the text for manual copying. The shared active-view cleanup excludes simultaneous disclosures, aborts requests and invalidates late responses. A revision counter suppresses outdated clipboard feedback. No selection or edit is saved.
 
 ## Privacy boundary
 

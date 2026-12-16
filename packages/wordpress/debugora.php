@@ -44,6 +44,8 @@ require_once __DIR__ . '/includes/class-log-reader.php';
 require_once __DIR__ . '/includes/class-log-parser.php';
 require_once __DIR__ . '/includes/class-error-grouper.php';
 require_once __DIR__ . '/includes/class-privacy.php';
+require_once __DIR__ . '/includes/class-context-builder.php';
+require_once __DIR__ . '/includes/class-prompt-generator.php';
 require_once __DIR__ . '/includes/class-report.php';
 require_once __DIR__ . '/includes/class-admin.php';
 
@@ -51,3 +53,4 @@ $debugora_admin = new Admin();
 add_action( 'admin_menu', array( $debugora_admin, 'register' ) );
 add_action( 'admin_post_debugora_export', array( $debugora_admin, 'download' ) );
 add_action( 'admin_post_debugora_reveal', array( $debugora_admin, 'reveal' ) );
+add_action( 'admin_post_debugora_prompt', array( $debugora_admin, 'prompt' ) );

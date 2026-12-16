@@ -47,6 +47,15 @@ final class PromptTest extends TestCase {
 		self::assertDoesNotMatchRegularExpression( '/Undefined|functions|masked|zx/', $report );
 	}
 
+	public function test_dashboard_sort_preserves_the_protected_index(): void {
+		$sample = self::analyze( self::WARNING . "Notice: another\n" );
+		$order = \Debugora\Admin::group_order( $sample['groups'] );
+		self::assertSame( [ 1, 0 ], $order );
+		$prompt = Prompt_Generator::generate( 'universal', $sample, $order[0], self::ENVIRONMENT );
+		self::assertStringContainsString( 'Undefined array key', $prompt );
+		self::assertStringNotContainsString( 'another', $prompt );
+	}
+
 	public function test_invalid_targets_indices_and_required_fields(): void {
 		$sample = self::analyze( self::WARNING );
 		foreach ( [ 'ChatGPT', 'other', '', null, true, [] ] as $target ) {

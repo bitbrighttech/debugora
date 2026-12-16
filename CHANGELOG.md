@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added a local PHP foundation for single-group AI debugging prompts. Dashboard access and copying are deferred. The diagnostic report remains metadata-only.
+- Added local, single-group debugging prompts for ChatGPT, Codex, Claude, Claude Code and a universal assistant. Administrators can generate, review, edit and deliberately copy a prompt. The diagnostic report remains metadata-only.
 
 ## WordPress 1.0.1
 

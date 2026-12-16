@@ -11,7 +11,11 @@ Debugora processes existing logs on your WordPress server. The plugin needs no B
 
 ## Debugging prompts in development
 
-The local PHP templates generate instructions for one group. No dashboard action is available in Phase 5A. Unlike the metadata-only report, a prompt may contain a recognized error phrase, masked WordPress-relative location and line. Masking is best-effort. Even limited clues can reveal details about a site. Debugora sends nothing to an AI provider and stores no prompt history.
+Expand a group and choose **Generate AI Prompt**. Select an assistant and choose **Generate prompt**. Local PHP templates use the current server sample independently of unmasked details. Unlike the metadata-only report, a prompt may contain a recognized error phrase, masked WordPress-relative location and line. Masking is best-effort. Even limited clues can reveal details about a site. Debugora sends nothing to an AI provider and stores no prompt history.
+
+Review the preview carefully. Edits stay in the browser and can introduce private information. **Regenerate prompt** replaces edits. **Copy prompt** copies the visible text or selects it for manual copying. Only paste into a tool you trust. Clipboard history and synchronization can retain copies after you close the panel. Debugora cannot erase those copies.
+
+Changing assistants clears the preview. Closing the panel, interacting with another group, revealing details, changing filters or sort order, refreshing or leaving clears the prompt. Reopening starts with Universal AI assistant. The browser, extensions and other scripts may still observe text.
 
 Review the complete text and remove confidential details before sharing it manually. Pasting into another tool subjects the text to that tool's retention and processing practices. Diagnostic information can be misleading and an assistant may follow malicious instructions despite warnings. Verify advice independently and restrict any coding agent's permissions.
 
