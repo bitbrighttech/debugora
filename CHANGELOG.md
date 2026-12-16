@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added a local PHP foundation for single-group AI debugging prompts. Dashboard access and copying are deferred. The diagnostic report remains metadata-only.
+
 ## WordPress 1.0.1
 
 - Updated plugin metadata, WordPress.org contributor attribution and directory readme.

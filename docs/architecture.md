@@ -18,6 +18,16 @@ The ZIP is assembled from explicit runtime paths plus the repository license. Te
 6. Newest entries are processed first. A SHA-256 fingerprint includes exact parsed severity, trimmed message, file, line, inferred category and retained context. Timestamp is excluded. Incomplete or repaired entries remain separate. First and latest refer to nonempty timestamps in file order, without clock sorting. Exact matching may split related errors and identical messages without location may collide.
 7. Counts cover parsed entries in the sample. Only the 100 most recently encountered distinct groups are retained. Older matches still increment those groups. The view orders the retained indices by severity, then descending count, then original sample order. An alternate order prioritizes count and uses the default order for ties. Timestamp sorting is omitted because time zones can be absent and timestamps can run out of order. Severity shortcuts, masked search, source filtering and alternate sorting run locally on the displayed groups. Protected selections and report rows still use the original sample order.
 
+## Local debugging prompts (Phase 5A)
+
+`Prompt_Generator` selects a fixed PHP template. ChatGPT, Claude and Universal request guidance without assuming file access. Codex and Claude Code request investigation in an explicitly authorized local or staging workspace, a plan, approval before edits, regression tests and rollback guidance. Debugora performs no repair, tool execution or network call.
+
+`Context_Builder` selects one original group from the existing analysis. Its allowlist covers numeric PHP, Debugora and WordPress versions, boolean WP_DEBUG, WP_DEBUG_LOG and WP_DEBUG_DISPLAY, severity, sample occurrences, partial or adjusted sample and recent-groups-only flags, a masked message, inferred source category, masked location and positive line number. Optional clues can be absent.
+
+After dashboard masking, only recognized PHP error phrases survive. Variable arguments are discarded. A lexical check accepts bounded PHP paths under conventional WordPress directories, removes absolute prefixes, replaces component directories and masks filenames outside a short list. A line requires an accepted location. No logged path is opened. Source hints can be forged.
+
+The generator appends one untrusted JSON object and rejects output over 8 KiB as a whole. This projection is independent of the metadata-only report and the unmasked disclosure. Phase 5A introduces no route, admin action, clipboard access or storage.
+
 ## Privacy boundary
 
 **Default view.** The server groups first to keep distinct errors distinct. It masks common credential assignments, headers, URLs, addresses and other recognized patterns in at most 100 bounded messages. It may hide the whole suffix. The parser flags NUL and vertical tab before trimming. Unclassified, incomplete or repaired entries, messages with remaining control characters and regex failures get a generic label. Parsed filenames and trace text never enter default HTML. Timestamp fields have a restricted format and calendar validation. Free text may still contain sensitive data.

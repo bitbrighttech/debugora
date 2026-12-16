@@ -64,6 +64,14 @@ Use a fresh checkout or ignored archive copy for other pairs. In the copy only, 
 
 To run [Plugin Check](https://wordpress.org/plugins/plugin-check/) on a disposable, independently installed ZIP, use that site's CLI container after ZIP smoke. Run `wp plugin install plugin-check --activate` and `wp plugin check debugora --require=./wp-content/plugins/plugin-check/cli.php` inside the container. This requests runtime checks in addition to static checks. Review the actual output, including warnings. Do not include the tool in the archive.
 
+## Phase 5A foundation
+
+The package test bootstrap loads both classes without registering a WordPress action. Run `npm test` for synthetic cases and `npm run validate` before checkpointing. See [generated examples and observed checks](phase-5a.md).
+
+Call `Prompt_Generator::generate( $target, $sample, $index, $environment )` with an Error_Grouper result, the original integer index and server-derived environment values. Supply `wordpress` and boolean debug flags from the [allowlist](architecture.md#local-debugging-prompts-phase-5a). Supported IDs are `chatgpt`, `claude`, `universal`, `codex` and `claude-code`. Treat null as failure. Never substitute raw data. Unknown message formats may yield metadata alone.
+
+In Phase 5B load the helpers for an explicit protected action. Recheck single-site scope, manage_options, POST, action-specific nonce, current sample identity and original selection. Rebuild context server-side, present the prompt as text in a private no-store preview and require deliberate copying. Keep the report independent. Include both helpers in the distribution manifest during packaging verification in Phase 5C.
+
 ## Phase 1 verification
 
 Recorded locally on 2026-12-15. These are observed results for the specified builds only.

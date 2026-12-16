@@ -9,6 +9,12 @@ Debugora processes existing logs on your WordPress server. The plugin needs no B
 - **Show unmasked details** requests one recent group, including its bounded message, path and trace when available. Stop sharing your screen first. **Return to masked view**, filtering, sorting, group interaction and leaving or refreshing the page clear the displayed details and cancel pending requests. Browser developer tools or extensions may retain the response. There is no permanent reveal setting.
 - The report allows versions, UTC analysis time, debug flags, sample size and limitations, severity totals and retained groups' severity, inferred category and count. It omits log text, timestamps from the log, identifiers and paths. Versions and counts can still identify characteristics of a site. Check the preview and protect downloaded files. The report covers the same sample and groups regardless of the current filters or sorting.
 
+## Debugging prompts in development
+
+The local PHP templates generate instructions for one group. No dashboard action is available in Phase 5A. Unlike the metadata-only report, a prompt may contain a recognized error phrase, masked WordPress-relative location and line. Masking is best-effort. Even limited clues can reveal details about a site. Debugora sends nothing to an AI provider and stores no prompt history.
+
+Review the complete text and remove confidential details before sharing it manually. Pasting into another tool subjects the text to that tool's retention and processing practices. Diagnostic information can be misleading and an assistant may follow malicious instructions despite warnings. Verify advice independently and restrict any coding agent's permissions.
+
 ## Operator choices
 
 WordPress, PHP and the host control log creation, access, rotation, backups and retention. Restrict direct web access to debug.log and limit filesystem access. Debugora cannot enforce server rules. Avoid unnecessary production debugging. See [WordPress debugging guidance](https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/).

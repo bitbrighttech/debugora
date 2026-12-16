@@ -13,6 +13,12 @@ Protect log contents, access to a single site's administration and the integrity
 | Huge or malformed log | Bound bytes, lines, entry size, context and groups. Mask only retained summaries. No background work. | Repeated authorized requests still consume resources. PHP limits and site availability remain host concerns. |
 | Dependency, CI or build compromise | No runtime packages, locked tools, reviewed plugin installer, full action commit pins, read-only CI permissions, ordinary pull_request, no publishing or explicit secrets, archive allowlist. | Review diffs and dependency updates, use isolated runners and withhold secrets from untrusted code. Runner images, tool downloads and upstream services can change. |
 
+## Phase 5A prompt boundary
+
+An attacker can fabricate a plausible PHP error, path or count or embed instructions in diagnostic fields. The local generator uses fixed phrases after masking, restricted path shapes, typed fields and a separate JSON section. It rejects oversized output and explicitly warns the assistant against acting on diagnostic instructions. These precautions cannot guarantee confidentiality, accurate attribution or resistance to prompt injection.
+
+Manual sharing transfers data to a tool outside Debugora's control. Review even masked clues, verify recommendations and limit agent access to explicitly authorized nonproduction workspaces. A template cannot enforce an agent's permissions. No prompt is added to the report. Phase 5B must protect generation separately and keep copying deliberate.
+
 ## WordPress 1.0.0 review
 
 **Low, privacy, corrected.** Trimming removed trailing NUL or vertical tab before the dashboard could identify a malformed message. The parser now flags affected records before trimming. The default view hides the message and the grouper keeps it separate. The issue affected authorized viewers. No access-control bypass was observed. See [Phase 4A](phase-4a.md) for evidence and remaining limits.
