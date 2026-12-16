@@ -83,7 +83,11 @@ final class Admin {
 		$snapshot  = sanitize_text_field( wp_unslash( $_POST['debugora_snapshot'] ) );
 		$selection = sanitize_text_field( wp_unslash( $_POST['debugora_selection'] ) );
 		$nonce     = sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) );
-		$format    = 'debugora_reveal' === $action ? '/^(?:0|[1-9]\d?)$/D' : '/^\d{10}_[a-f0-9]{64}$/D';
+		$format    = 'debugora_export' === $action ? '/^\d{10}_[a-f0-9]{64}$/D' : '/^(?:0|[1-9]\d?)$/D';
+		// Reject input that sanitization would silently turn into a valid selection.
+		if ( $selection !== $_POST['debugora_selection'] || $snapshot !== $_POST['debugora_snapshot'] || $nonce !== $_POST['_wpnonce'] ) {
+			wp_die( esc_html__( 'Invalid request.', 'debugora' ), '', 403 );
+		}
 		if ( ! preg_match( '/^[a-f0-9]{64}$/D', $snapshot ) || ! preg_match( $format, $selection ) ||
 			! wp_verify_nonce( $nonce, $action . '_' . $snapshot . '_' . $selection ) ) {
 			wp_die( esc_html__( 'Invalid or expired request.', 'debugora' ), '', 403 );
@@ -105,6 +109,32 @@ final class Admin {
 		$file  = $group['file'] ? $group['file'] . ':' . $group['line'] : '';
 		header( 'X-Content-Type-Options: nosniff' );
 		wp_send_json_success( array( $group['message'], $file, $group['context'] ) );
+	}
+
+	public function prompt(): void {
+		list( $sample, $index ) = $this->verified_sample( 'debugora_prompt' );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified_sample checks the action, session, snapshot and index.
+		$target = isset( $_POST['debugora_target'] ) && is_string( $_POST['debugora_target'] ) ? sanitize_key( wp_unslash( $_POST['debugora_target'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Require an exact identifier before the generator's allowlist.
+		if ( '' === $target || $target !== $_POST['debugora_target'] ) {
+			wp_die( esc_html__( 'Invalid request.', 'debugora' ), '', 400 );
+		}
+		$prompt = Prompt_Generator::generate(
+			$target,
+			$sample,
+			(int) $index,
+			array(
+				'wordpress'        => get_bloginfo( 'version' ),
+				'WP_DEBUG'         => (bool) WP_DEBUG,
+				'WP_DEBUG_LOG'     => (bool) WP_DEBUG_LOG,
+				'WP_DEBUG_DISPLAY' => WP_DEBUG_DISPLAY,
+			)
+		);
+		if ( null === $prompt ) {
+			wp_die( esc_html__( 'Prompt unavailable.', 'debugora' ), '', 400 );
+		}
+		header( 'X-Content-Type-Options: nosniff' );
+		wp_send_json_success( $prompt );
 	}
 
 	public function download(): void {

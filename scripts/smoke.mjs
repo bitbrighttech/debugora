@@ -28,6 +28,7 @@ const fixture = Buffer.concat([
 	Buffer.from('Notice: zxCanaryInvalid\xff\nNotice: zxCanaryControl\x01\n', 'latin1'),
 	Buffer.from('Notice: zxCanaryNull\0\nWarning: zxCanaryVertical\v\r\n'),
 	Buffer.from('Notice: Repeated browser fixture\n'.repeat(3)),
+	Buffer.from('Warning: Undefined array key "layout" in /srv/wp-content/themes/demo/functions.php:42\n'.repeat(2)),
 	Buffer.from('Warning: zxCanaryCut' + 'a'.repeat(4200) + '\nWarning: ' + 'b'.repeat(900) + '\n'),
 ]);
 const path = 'wp-content/debug.log';
@@ -47,7 +48,7 @@ if (zip) {
 	console.log(installed === 'yes' ? 'Replacing previous build' : 'Clean installation');
 	console.log(wp('plugin', 'install', '/tmp/debugora.zip', ...(installed === 'yes' ? ['--force'] : []), '--activate'));
 	const files = docker('exec', web, 'find', 'wp-content/plugins/debugora', '-type', 'f').split('\n');
-	assert.equal(files.length, 13);
+	assert.equal(files.length, 15);
 	for (const file of files) {
 		const relative = file.slice('wp-content/plugins/debugora/'.length);
 		assert.match(relative, /^(?:(?:admin|includes|languages)\/)?[a-zA-Z0-9-]+(?:\.[a-z]+)?$/);
@@ -109,6 +110,10 @@ function formFor(html, action) {
 }
 function previewFor(html) {
 	return html.match(/<pre\b[^>]*\bid="debugora-preview"[^>]*>([^<]*)<\/pre>/)?.[1];
+}
+function promptFor(html) {
+	const row = html.split('data-severity="fatal"')[1].split('</details>')[0];
+	return { ...formFor(row, 'debugora_prompt'), _wpnonce: row.match(/data-nonce="([^"]+)"/)[1], debugora_target: 'universal' };
 }
 function privateResponse(response) {
 	assert.equal(response.status, 200);
@@ -173,7 +178,9 @@ try {
 	const form = formFor(html.slice(html.indexOf('id="debugora-preview"')), 'debugora_export');
 	assert.equal(form.debugora_selection.split('_')[1], createHash('sha256').update(preview).digest('hex'));
 	const reveal = formFor(html.split('data-severity="fatal"')[1], 'debugora_reveal');
-	for (const post of [form, reveal]) {
+	const prompt = promptFor(html);
+	assert(!html.includes('Diagnostic data (JSON)'));
+	for (const post of [form, reveal, prompt]) {
 		await denied(await request(endpoint, subscriber, post), 403);
 		await denied(await request(endpoint, null, post), 400);
 		await denied(await request(endpoint + '?action=' + post.action, admin), 405);
@@ -185,6 +192,32 @@ try {
 		await denied(await request(endpoint, admin, { ...post, debugora_selection: '99' }), 403);
 		await denied(await request(endpoint, admin, { ...post, debugora_snapshot: '0'.repeat(64) }), 403);
 	}
+	for (const target of ['chatgpt', 'codex', 'claude', 'claude-code', 'universal']) {
+		const generated = await request(endpoint, admin, { ...prompt, debugora_target: target, message: 'zxCanary', severity: 'notice', wordpress: '99.9' });
+		privateResponse(generated);
+		assert.equal(generated.headers.get('x-content-type-options'), 'nosniff');
+		const { success, data } = await generated.json();
+		assert(success && Buffer.byteLength(data) <= 8192);
+		clean(data);
+		assert(!/script|alert|Broken|99\.9|Stack trace/i.test(data));
+		assert(data.startsWith(['codex', 'claude-code'].includes(target) ? 'Inspect only' : 'Explain this'));
+		const fields = JSON.parse(data.split('Diagnostic data (JSON):\n')[1]);
+		assert.equal(fields.severity, 'fatal');
+		assert.equal(fields.inferred_source, 'theme');
+		assert.equal(fields.line, 17);
+		assert.equal(fields.debugora, version);
+	}
+	const { debugora_target, ...missingTarget } = prompt;
+	await denied(await request(endpoint, admin, missingTarget), 400);
+	for (const value of ['', 'Codex', 'codex!', 'other', 'codex ']) {
+		await denied(await request(endpoint, admin, { ...prompt, debugora_target: value }), 400);
+	}
+	for (const value of ['-1', '100', '00', prompt.debugora_selection + ' ']) {
+		await denied(await request(endpoint, admin, { ...prompt, debugora_selection: value }), 403);
+	}
+	await denied(await request(endpoint, admin, { ...prompt, _wpnonce: reveal._wpnonce }), 403);
+	await denied(await request(endpoint, admin, { ...reveal, _wpnonce: prompt._wpnonce }), 403);
+	console.log('PASS prompt profiles, bounded masked JSON, invalid selectors and nonce separation');
 	const raw = await request(endpoint, admin, reveal);
 	privateResponse(raw);
 	assert.match(raw.headers.get('content-type'), /^application\/json/);
@@ -212,9 +245,12 @@ try {
 	const page = await custom.text();
 	clean(page);
 	await denied(await request(endpoint, subscriber, reveal), 403);
+	await denied(await request(endpoint, subscriber, prompt), 403);
+	privateResponse(await request(endpoint, subscriber, promptFor(page)));
 	privateResponse(await request(endpoint, subscriber, formFor(page.split('data-severity="fatal"')[1], 'debugora_reveal')));
 	privateResponse(await request(endpoint, subscriber, formFor(page.slice(page.indexOf('id="debugora-preview"')), 'debugora_export')));
 	wp('cap', 'remove', testUser, 'manage_options');
+	await denied(await request(endpoint, subscriber, promptFor(page)), 403);
 	await denied(await request(dashboard, subscriber), 403);
 	await denied(await request(endpoint, subscriber, formFor(page.split('data-severity="fatal"')[1], 'debugora_reveal')), 403);
 	await denied(await request(endpoint, subscriber, formFor(page.slice(page.indexOf('id="debugora-preview"')), 'debugora_export')), 403);
@@ -231,8 +267,8 @@ try {
 	const normalizeTime = report => report.replace(/^Analysis UTC .*$/m, '');
 	assert.equal(normalizeTime(previewFor(fresh)), normalizeTime(preview));
 	assert.notEqual(formFor(fresh, 'debugora_reveal').debugora_snapshot, reveal.debugora_snapshot);
-	for (const post of [form, reveal]) await denied(await request(endpoint, admin, post), 409);
-	console.log('PASS changed content with unchanged size, mtime and diagnostic metadata rejects both actions');
+	for (const post of [form, reveal, prompt]) await denied(await request(endpoint, admin, post), 409);
+	console.log('PASS changed content with unchanged size, mtime and diagnostic metadata rejects all actions');
 } finally {
 	for (const user of [admin, subscriber].filter(Boolean)) {
 		assert.match(user.token, /^[a-zA-Z0-9]+$/);

@@ -20,7 +20,122 @@
 		active = undefined;
 	};
 
+	const panel = document.getElementById('debugora-prompt');
+	const target = document.getElementById('debugora-target');
+	const generate = document.getElementById('debugora-generate');
+	const editor = document.getElementById('debugora-editor');
+	const preview = document.getElementById('debugora-prompt-text');
+	const edited = document.getElementById('debugora-edited');
+	const copy = document.getElementById('debugora-copy');
+	const profiles = document.getElementById('debugora-profile').children;
+	const feedback = state => {
+		for (const item of panel.querySelectorAll('[data-state]')) item.hidden = item.dataset.state !== state;
+	};
+	let generation;
+	let revision = 0;
+	const resetPrompt = () => {
+		generation?.abort();
+		generation = undefined;
+		revision++;
+		preview.value = '';
+		editor.hidden = edited.hidden = copy.disabled = true;
+		generate.removeAttribute('aria-disabled');
+		generate.children[0].hidden = false;
+		generate.children[1].hidden = true;
+		feedback();
+		const coding = ['codex', 'claude-code'].includes(target.value);
+		profiles[0].hidden = coding;
+		profiles[1].hidden = !coding;
+	};
+	const closePanel = () => {
+		const trigger = active?.trigger;
+		if (!trigger) return;
+		clearDetails();
+		trigger.focus();
+	};
+	target.addEventListener('change', resetPrompt);
+	document.getElementById('debugora-close').addEventListener('click', closePanel);
+	panel.addEventListener('keydown', event => {
+		if (event.key === 'Escape') closePanel();
+	});
+	generate.addEventListener('click', async () => {
+		if (!active?.trigger || generate.hasAttribute('aria-disabled')) return;
+		const { group, trigger } = active;
+		const form = group.querySelector('.debugora-reveal');
+		resetPrompt();
+		const request = new AbortController();
+		generation = request;
+		// Keep keyboard focus inside the panel while blocking duplicate requests.
+		generate.setAttribute('aria-disabled', 'true');
+		feedback('loading');
+		const body = new URLSearchParams({
+			action: 'debugora_prompt', _wpnonce: trigger.dataset.nonce,
+			debugora_snapshot: form.elements.debugora_snapshot.value,
+			debugora_selection: form.elements.debugora_selection.value,
+			debugora_target: target.value,
+		});
+		let failure = 'failed';
+		try {
+			const response = await fetch(form.getAttribute('action'), {
+				method: 'POST', body, mode: 'same-origin', cache: 'no-store', redirect: 'error', signal: request.signal,
+			});
+			if (response.status === 409) failure = 'stale';
+			if (!response.ok) throw Error();
+			const result = await response.json();
+			if (request !== generation || !group.open) return;
+			if (!result.success || typeof result.data !== 'string' || !result.data || new Blob([result.data]).size > 8192) throw Error();
+			preview.value = result.data;
+			generate.children[0].hidden = true;
+			generate.children[1].hidden = editor.hidden = copy.disabled = false;
+			feedback('ready');
+		} catch {
+			if (request === generation && group.open) feedback(failure);
+		} finally {
+			if (request === generation) generate.removeAttribute('aria-disabled');
+		}
+	});
+	preview.addEventListener('input', () => {
+		revision++;
+		edited.hidden = false;
+		copy.disabled = !preview.value;
+		feedback();
+	});
+	copy.addEventListener('click', async () => {
+		if (editor.hidden || !preview.value) return;
+		const current = ++revision;
+		try {
+			await navigator.clipboard.writeText(preview.value);
+			if (current === revision) feedback('copied');
+		} catch {
+			if (current !== revision) return;
+			preview.focus();
+			preview.select();
+			feedback('manual');
+		}
+	});
+
 	for (const group of groups) {
+		const trigger = group.querySelector('.debugora-prompt-toggle');
+		trigger.addEventListener('click', () => {
+			if (active?.trigger === trigger) return closePanel();
+			clearDetails();
+			active = {
+				group, trigger,
+				clear: () => {
+					target.value = 'universal';
+					resetPrompt();
+					panel.hidden = true;
+					trigger.setAttribute('aria-expanded', 'false');
+				},
+			};
+			trigger.after(panel);
+			target.value = 'universal';
+			resetPrompt();
+			trigger.setAttribute('aria-expanded', 'true');
+			panel.hidden = false;
+			target.focus();
+		});
+		trigger.hidden = false;
 		const form = group.querySelector('.debugora-reveal');
 		const show = form.querySelector('[type="submit"]');
 		const hide = form.querySelector('[type="button"]');
@@ -122,6 +237,7 @@
 		update();
 	});
 	window.addEventListener('pagehide', clearDetails);
+	document.querySelector('.debugora-header .button-primary').addEventListener('click', clearDetails);
 	document.querySelector('.debugora-report + form').addEventListener('submit', clearDetails);
 	filters.hidden = results.hidden = false;
 	filters.addEventListener('input', event => {

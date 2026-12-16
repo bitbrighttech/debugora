@@ -64,6 +64,18 @@ Use a fresh checkout or ignored archive copy for other pairs. In the copy only, 
 
 To run [Plugin Check](https://wordpress.org/plugins/plugin-check/) on a disposable, independently installed ZIP, use that site's CLI container after ZIP smoke. Run `wp plugin install plugin-check --activate` and `wp plugin check debugora --require=./wp-content/plugins/plugin-check/cli.php` inside the container. This requests runtime checks in addition to static checks. Review the actual output, including warnings. Do not include the tool in the archive.
 
+## Phase 5A foundation
+
+Run `npm test` for synthetic cases and `npm run validate` before checkpointing. See [generated examples and observed checks](phase-5a.md).
+
+Call `Prompt_Generator::generate( $target, $sample, $index, $environment )` with an Error_Grouper result, the original integer index and server-derived environment values. Supply `wordpress` and boolean debug flags from the [allowlist](architecture.md#local-debugging-prompts-phase-5a). Supported IDs are `chatgpt`, `claude`, `universal`, `codex` and `claude-code`. Treat null as failure. Never substitute raw data. Unknown message formats may yield metadata alone.
+
+## Phase 5B dashboard
+
+Run the HTTP and browser suites on a disposable mounted site with no existing log. See [Phase 5B checks](phase-5b.md). Set `DEBUGORA_CAPTURE` to a dedicated development screenshot directory to capture the synthetic Chrome examples. By default the browser suite substitutes a Clipboard API test double for deterministic success, denial and absence without reading or changing the operator's clipboard. Verify native clipboard behavior manually on a trusted device. Keep both helpers in the build allowlist because the bootstrap requires them. See the [1.1.0 verification record](phase-5c.md) for the independent 15-file ZIP and upgrade checks.
+
+For an isolated, disposable browser session only, set `DEBUGORA_NATIVE_CLIPBOARD=1` for the Chrome clipboard round trip. It writes synthetic text, waits for a successful copy and compares the resulting clipboard text in the browser. The test verifies the visible string and allows native Windows CRLF representation. It can replace clipboard contents. Leave it unset on a personal desktop. Firefox and the default suite use test doubles. Use `npm run zip:smoke -- --browser` after the independent install. Run activation and HTTP checks before installing Plugin Check or deactivate the checker before repeating them.
+
 ## Phase 1 verification
 
 Recorded locally on 2026-12-15. These are observed results for the specified builds only.

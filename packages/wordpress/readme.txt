@@ -4,11 +4,11 @@ Tags: debugging, debug log, error log, diagnostics, developer tools
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
-Analyze WordPress debug logs, group PHP errors, filter diagnostics and download privacy-conscious reports without modifying your website.
+Group WordPress errors, prepare masked debugging prompts for manual sharing and download metadata reports. Processing stays on your site.
 
 == Description ==
 
@@ -21,6 +21,14 @@ Debugora helps you see which PHP errors are recurring in the WordPress debug log
 * Search masked messages, filter by severity or inferred source and sort by severity or occurrence count.
 * Review masked messages in a responsive WordPress admin dashboard. Use a protected action to reveal details for one group when needed.
 * Preview and download a metadata-only text report for the sample and its retained groups.
+
+* Generate a masked debugging prompt for one group, edit it in your browser and copy it manually.
+
+= Local debugging prompts =
+
+Expand a group and choose **Generate AI Prompt**. Choose ChatGPT, Claude or Universal AI assistant for explanations and troubleshooting steps. Codex and Claude Code use instructions for investigating an authorized development or staging workspace, with approval before edits. Choose **Generate prompt**, review the preview and use **Copy prompt** or copy manually. Paste only into a tool you trust.
+
+Debugora uses local templates. It does not contact AI providers, require API keys, execute suggestions or repair your site. The assistant names identify instruction styles and imply no affiliation. Prompts may include a recognized error phrase, masked relative location and line. Edits stay in the browser and can introduce secrets. Review the text before sharing. Your clipboard and the receiving service may retain copies. Verify any advice independently.
 
 = Who should use Debugora =
 
@@ -40,7 +48,7 @@ Use HTTPS and exclude admin pages and POST responses from shared caches. Block d
 
 = Supported environments =
 
-Use a single-site WordPress installation with WordPress 6.6 or later and PHP 8.3 or later. Filters, alternate sorting and per-group disclosure require JavaScript.
+Use a single-site WordPress installation with WordPress 6.6 or later and PHP 8.3 or later. Filters, alternate sorting, prompts and per-group disclosure require JavaScript.
 
 = Limitations =
 
@@ -120,6 +128,9 @@ Choose **Report a vulnerability** in [Debugora's GitHub Security tab](https://gi
 5. Missing debug log state with guidance on how WordPress creates the log.
 
 == Changelog ==
+
+= 1.1.0 =
+* Prepare, edit and manually copy local debugging prompts for one error group. The downloadable report remains metadata-only.
 
 = 1.0.1 =
 * Updated plugin metadata, WordPress.org contributor attribution and directory documentation.

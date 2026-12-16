@@ -76,7 +76,7 @@ export async function checkBrowser(url, cookie, leaks, state) {
 					await card.click();
 				}
 			}
-			await page.getByText(/Masking is best-effort/).waitFor();
+			await page.getByText(/^Masking is best-effort/).waitFor();
 			for (const width of [320, 375, 768, 1024, 1440]) {
 				await page.setViewportSize({ width, height: 820 });
 				await fits();
@@ -121,6 +121,98 @@ export async function checkBrowser(url, cookie, leaks, state) {
 				assert.equal(await source.inputValue(), '');
 				assert.equal(await severity.inputValue(), '');
 			}
+			const row = groups.filter({ hasText: 'Undefined array key' });
+			const trigger = row.locator('.debugora-prompt-toggle');
+			const panel = page.locator('#debugora-prompt');
+			const target = page.getByLabel('Choose your AI assistant');
+			const generate = page.locator('#debugora-generate');
+			const text = page.locator('#debugora-prompt-text');
+			const copy = page.locator('#debugora-copy');
+			const ready = panel.locator('[data-state="ready"]');
+			const requests = [];
+			page.on('request', request => {
+				if (request.postData()?.startsWith('action=debugora_prompt')) requests.push(new URLSearchParams(request.postData()));
+			});
+			const capture = async name => {
+				if (engine === chromium && process.env.DEBUGORA_CAPTURE) {
+					await row.screenshot({ path: process.env.DEBUGORA_CAPTURE + '/' + name + '.png' });
+				}
+			};
+			await row.locator('summary').press('Enter');
+			await trigger.press('Enter');
+			assert(await target.evaluate(el => document.activeElement === el));
+			assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
+			assert.equal(await target.inputValue(), 'universal');
+			assert.equal(requests.length, 0);
+			await capture('expanded');
+			for (const assistant of ['universal', 'claude', 'claude-code', 'chatgpt', 'codex']) {
+				await target.selectOption(assistant);
+				assert.equal(await text.inputValue(), '');
+				assert(await text.isHidden());
+				await generate.press('Enter');
+				await ready.waitFor();
+				assert(await generate.evaluate(el => document.activeElement === el));
+				const value = await text.inputValue();
+				assert(value.includes('Undefined array key [details hidden]') && !leaks.test(value));
+				const coding = ['codex', 'claude-code'].includes(assistant);
+				assert(value.startsWith(coding ? 'Inspect only' : 'Explain this'));
+				assert.equal(await panel.getByText(/Grant access only/).isVisible(), coding);
+				if (['chatgpt', 'codex'].includes(assistant)) await capture(assistant);
+			}
+			assert.equal(requests.length, 5);
+			const generated = await text.inputValue();
+			for (const width of [320, 375, 768, 1024, 1440]) {
+				await page.setViewportSize({ width, height: 820 });
+				await fits();
+				if (width === 375) await capture('mobile');
+			}
+			if (engine === chromium && process.env.DEBUGORA_NATIVE_CLIPBOARD === '1') {
+				// Opt in only on an isolated test desktop. Never read before a successful synthetic write.
+				await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(url).origin });
+				await text.fill(generated + '\nSynthetic edit');
+				await copy.click();
+				await panel.getByText('Prompt copied.').waitFor();
+				// Windows can expose native CRLF. Verify both the transport and the editor value.
+				const exact = await text.evaluate(async (el, windows) => {
+					const native = await navigator.clipboard.readText();
+					const pasted = document.createElement('textarea');
+					pasted.value = native;
+					return pasted.value === el.value && (native === el.value ||
+						(windows && native === el.value.replaceAll('\n', '\r\n')));
+				}, process.platform === 'win32');
+				assert(exact);
+				await context.clearPermissions();
+				console.log('PASS native Chrome clipboard round trip for synthetic edited prompt');
+			}
+			await page.evaluate(() => {
+				Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+					writeText: async value => { window.lastCopy = value; },
+				} });
+			});
+			const edit = '<script>localOnly</script>\n' + 'x'.repeat(1500);
+			await text.fill(edit);
+			await panel.getByText('Edited locally').waitFor();
+			assert.equal(await page.evaluate(() => window.lastCopy), undefined);
+			await copy.click();
+			await panel.getByText('Prompt copied.').waitFor();
+			assert.equal(await page.evaluate(() => window.lastCopy), edit);
+			for (const denied of [true, false]) {
+				await page.evaluate(reject => {
+					Object.defineProperty(navigator, 'clipboard', { configurable: true, value: reject ?
+						{ writeText: async () => { throw new DOMException('Denied', 'NotAllowedError'); } } : undefined });
+				}, denied);
+				await copy.click();
+				await panel.getByText(/Automatic copying/).waitFor();
+				assert(await panel.getByText('Prompt copied.').isHidden());
+				assert(await text.evaluate(el => el.selectionStart === 0 && el.selectionEnd === el.value.length));
+			}
+			await generate.click();
+			await ready.waitFor();
+			assert.equal(await text.inputValue(), generated);
+			for (const request of requests) {
+				assert.deepEqual([...request.keys()].sort(), ['_wpnonce', 'action', 'debugora_selection', 'debugora_snapshot', 'debugora_target']);
+				assert(!request.toString().includes('localOnly'));
+			}
 			await page.getByText('Preview text report', { exact: true }).press('Enter');
 			await preview.waitFor();
 			if (axe) {
@@ -140,6 +232,32 @@ export async function checkBrowser(url, cookie, leaks, state) {
 			await page.setViewportSize({ width: 1024, height: 820 });
 			await fits();
 			await page.evaluate(() => { document.querySelector('.debugora').style.zoom = ''; });
+			await text.press('Escape');
+			assert(await trigger.evaluate(el => el === document.activeElement));
+			assert.equal(await text.inputValue(), '');
+			await trigger.click();
+			await generate.click();
+			await ready.waitFor();
+			await row.locator('.debugora-reveal [type="submit"]').click();
+			await row.locator('pre').waitFor();
+			assert.equal(await text.inputValue(), '');
+			await trigger.click();
+			assert.equal(await row.locator('pre').textContent(), '');
+			await generate.click();
+			await ready.waitFor();
+			await text.fill(edit);
+			await sort.selectOption('count');
+			assert.equal(await text.inputValue(), '');
+			assert(await panel.isHidden());
+			await reset.click();
+			await trigger.click();
+			await generate.click();
+			await ready.waitFor();
+			await text.fill(edit);
+			await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+			assert.equal(await text.inputValue(), '');
+			assert(await panel.isHidden());
+			await row.locator('summary').press('Enter');
 			await fatal.click();
 			await sort.selectOption('count');
 			const downloadEvent = page.waitForEvent('download');
@@ -180,15 +298,40 @@ export async function checkBrowser(url, cookie, leaks, state) {
 				await clean();
 				assert.equal(await output.textContent(), '');
 			}
+			const openPrompt = group.locator('.debugora-prompt-toggle');
+			for (const cancel of [() => target.selectOption('codex'), () => page.locator('#debugora-close').click(),
+				() => search.fill('broken'), () => sort.selectOption('count'), () => row.locator('summary').press('Enter')]) {
+				if (await panel.isHidden()) await openPrompt.click();
+				await generate.click();
+				await page.waitForFunction(() => Boolean(window.releaseReveal));
+				assert(await generate.isDisabled());
+				const before = requests.length;
+				await generate.evaluate(el => el.click());
+				assert(await panel.locator('[data-state="loading"]').isVisible());
+				await cancel();
+				await page.evaluate(() => window.releaseReveal());
+				await page.waitForFunction(() => !window.releaseReveal);
+				assert.equal(requests.length, before);
+				assert.equal(await text.inputValue(), '');
+				assert(await text.isHidden());
+				await reset.click();
+			}
 			await page.route('**/admin-post.php', route => route.fulfill({ status: 409, body: '' }));
+			await openPrompt.click();
+			await generate.click();
+			await panel.locator('[data-state="stale"]').waitFor();
+			await page.route('**/admin-post.php', route => route.fulfill({ status: 403, body: '' }), { times: 1 });
+			await generate.click();
+			await panel.locator('[data-state="failed"]').waitFor();
 			await show.click();
-			await group.getByText(/sample changed/).waitFor();
+			await group.locator('.debugora-reveal [data-stale]').waitFor();
 			await clean();
 			assert.deepEqual(errors, []);
 			const noScript = await browser.newContext({ javaScriptEnabled: false });
 			await noScript.addCookies(await context.cookies());
 			const staticPage = await noScript.newPage();
 			await staticPage.goto(url);
+			assert.equal(await staticPage.locator('.debugora-prompt-toggle:visible').count(), 0);
 			assert(await staticPage.getByText(/Enable JavaScript to filter/).isVisible());
 			await staticPage.getByText('Preview text report', { exact: true }).click();
 			assert(await staticPage.locator('#debugora-preview').isVisible());

@@ -201,9 +201,50 @@ if ( $sample ) {
 								</div>
 								<pre dir="ltr" hidden></pre>
 							</form>
+							<button type="button" class="button debugora-prompt-toggle" hidden aria-expanded="false" aria-controls="debugora-prompt" data-nonce="<?php echo esc_attr( wp_create_nonce( 'debugora_prompt_' . $snapshot . '_' . $debugora_index ) ); ?>"><?php esc_html_e( 'Generate AI Prompt', 'debugora' ); ?></button>
 						</div>
 					</details>
 				<?php endforeach; ?>
+			</div>
+			<div id="debugora-prompt" hidden>
+				<div class="debugora-actions">
+					<label for="debugora-target"><?php esc_html_e( 'Choose your AI assistant', 'debugora' ); ?></label>
+					<select id="debugora-target" autocomplete="off" aria-describedby="debugora-profile">
+						<option value="chatgpt"><?php esc_html_e( 'ChatGPT', 'debugora' ); ?></option>
+						<option value="codex"><?php esc_html_e( 'Codex', 'debugora' ); ?></option>
+						<option value="claude"><?php esc_html_e( 'Claude', 'debugora' ); ?></option>
+						<option value="claude-code"><?php esc_html_e( 'Claude Code', 'debugora' ); ?></option>
+						<option value="universal" selected><?php esc_html_e( 'Universal AI assistant', 'debugora' ); ?></option>
+					</select>
+					<button type="button" class="button button-primary" id="debugora-generate">
+						<span><?php esc_html_e( 'Generate prompt', 'debugora' ); ?></span>
+						<span hidden><?php esc_html_e( 'Regenerate prompt', 'debugora' ); ?></span>
+					</button>
+					<button type="button" class="button-link" id="debugora-close"><?php esc_html_e( 'Close panel', 'debugora' ); ?></button>
+				</div>
+				<p id="debugora-profile" aria-live="polite">
+					<span><?php esc_html_e( 'Get explanations and step-by-step troubleshooting guidance.', 'debugora' ); ?></span>
+					<span hidden><?php esc_html_e( 'Investigate code and propose a repair in an authorized development workspace.', 'debugora' ); ?>
+						<strong><?php esc_html_e( 'Grant access only to an authorized development or staging workspace.', 'debugora' ); ?></strong>
+					</span>
+				</p>
+				<div role="status" id="debugora-prompt-status">
+					<span data-state="loading" hidden><?php esc_html_e( 'Generating prompt…', 'debugora' ); ?></span>
+					<span data-state="stale" hidden><?php esc_html_e( 'The sample changed. Refresh the analysis and try again.', 'debugora' ); ?></span>
+					<span data-state="failed" hidden><?php esc_html_e( 'Prompt unavailable. Refresh the analysis and try again.', 'debugora' ); ?></span>
+					<span data-state="ready" hidden><?php esc_html_e( 'Prompt generated. Review and edit it before copying.', 'debugora' ); ?></span>
+					<span data-state="copied" hidden><?php esc_html_e( 'Prompt copied.', 'debugora' ); ?></span>
+					<span data-state="manual" hidden><?php esc_html_e( 'Automatic copying is unavailable. Select and copy the prompt manually.', 'debugora' ); ?></span>
+				</div>
+				<div id="debugora-editor" hidden>
+					<label for="debugora-prompt-text"><?php esc_html_e( 'Prompt preview', 'debugora' ); ?></label>
+					<strong id="debugora-edited" hidden><?php esc_html_e( 'Edited locally', 'debugora' ); ?></strong>
+					<textarea id="debugora-prompt-text" rows="12" dir="ltr" autocomplete="off" spellcheck="false" aria-describedby="debugora-sharing"></textarea>
+					<p id="debugora-sharing"><?php esc_html_e( 'Review before sharing. Masking is best-effort and may miss sensitive information. Debugora does not send this prompt to any AI service.', 'debugora' ); ?>
+						<strong><?php esc_html_e( 'Manual edits may introduce sensitive data.', 'debugora' ); ?></strong>
+					</p>
+					<button type="button" class="button button-primary" id="debugora-copy"><?php esc_html_e( 'Copy prompt', 'debugora' ); ?></button>
+				</div>
 			</div>
 		<?php endif; ?>
 

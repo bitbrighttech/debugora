@@ -249,6 +249,58 @@
 	border-inline-start-color: #9a2424;
 }
 
+.debugora .debugora-prompt-toggle.button {
+	margin-top: 12px;
+	color: var(--debugora-teal);
+	border-color: var(--debugora-teal);
+}
+
+.debugora #debugora-prompt {
+	margin-top: 12px;
+	padding: 16px;
+	border: 1px solid var(--debugora-border);
+	border-inline-start: 4px solid var(--debugora-teal);
+	border-radius: 4px;
+	background: #fff;
+	color: var(--debugora-navy);
+}
+
+.debugora #debugora-prompt label {
+	font-weight: 600;
+}
+
+.debugora #debugora-target {
+	margin: 0;
+	min-width: 0;
+}
+
+.debugora #debugora-profile {
+	margin-bottom: 0;
+}
+
+.debugora #debugora-prompt-status > :not([hidden]),
+.debugora #debugora-editor {
+	margin-top: 12px;
+}
+
+.debugora #debugora-prompt-status > :not([hidden]) {
+	display: block;
+	font-weight: 600;
+}
+
+.debugora #debugora-prompt-text {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	margin-top: 6px;
+	padding: 10px;
+	font: 14px/1.5 Consolas, Monaco, monospace;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	overflow-y: auto;
+	resize: vertical;
+}
+
 @media (max-width: 782px) {
 
 	.debugora summary,

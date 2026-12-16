@@ -1,5 +1,10 @@
 # Changelog
 
+## WordPress 1.1.0 (local release candidate)
+
+- Added local, single-group debugging prompts for ChatGPT, Codex, Claude, Claude Code and a universal assistant. Administrators can generate, review, edit and deliberately copy a prompt. The diagnostic report remains metadata-only.
+- Retain fixed clues for deprecated functions, file inclusion and exhausted memory. Ask for redacted context when message classification is unavailable.
+
 ## WordPress 1.0.1
 
 - Updated plugin metadata, WordPress.org contributor attribution and directory readme.

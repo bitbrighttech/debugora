@@ -1,4 +1,11 @@
-# Phase 4 release checklist
+# WordPress 1.1.0 release checklist
+
+- Review the [local evidence](phase-5c.md), [release notes](wordpress-1.1.0.md), manual checks and known limitations.
+- Before publication, review the final integration commit on main and its actual remote CI results. Require separate authorization for merging, pushing, tagging and publishing. The feature checkpoint has no stable tag.
+- Rebuild from the approved commit. Compare the 15 runtime files, license, checksums and versions with the verified candidate. Repeat affected tests if any files change. Preserve previous releases.
+- Publish the verified ZIP and checksum together only when authorized. Follow the [directory guide](wordpress-org-submission.md) for the pending submission. Confirm artwork rights separately.
+
+## Phase 4 release checklist (historical)
 
 The [local validation record](phase-4a.md) and [release notes](wordpress-1.0.0.md) cover WordPress 1.0.0. The maintainer must separately authorize private push and remote validation in Phase 4B and public publication in Phase 4C.
 
