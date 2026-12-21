@@ -56,6 +56,33 @@ $queries = $wpdb->num_queries - $queries;
 sort( $visits );
 $bytes = strlen( json_encode( $scan, JSON_THROW_ON_ERROR ) );
 
+// Model the admin session in this CLI process only. No cookie or option is written.
+foreach ( [ 'admin', 'scan-view', 'finding-guide', 'context-builder', 'prompt-generator' ] as $component ) {
+	require_once dirname( __DIR__ ) . '/includes/class-' . $component . '.php';
+}
+if ( ! defined( 'DEBUGORA_VERSION' ) ) {
+	define( 'DEBUGORA_VERSION', get_file_data( dirname( __DIR__ ) . '/debugora.php', [ 'version' => 'Version' ] )['version'] );
+}
+$_COOKIE[ LOGGED_IN_COOKIE ] = 'synthetic|' . ( time() + 60 ) . '|test-session|dummy';
+$derive = new ReflectionMethod( Debugora\Admin::class, 'session_key' );
+$key = $derive->invoke( null, 'debugora-finding-v1' );
+$other = static fn() => 'https://other.invalid';
+add_filter( 'site_url', $other );
+$verify( $key !== $derive->invoke( null, 'debugora-finding-v1' ), 'Finding key crossed sites' );
+remove_filter( 'site_url', $other );
+$verify( $key !== $derive->invoke( null, 'debugora-scan-v1' ), 'Comparison key accepted' );
+unset( $_COOKIE[ LOGGED_IN_COOKIE ] );
+
+$before = $wpdb->num_queries;
+$view = Debugora\Scan_View::present( $scan, null );
+$verify( ! empty( $view['rows']['rest.availability']['guide']['meaning'] ), 'Missing delegated guidance' );
+add_filter( 'pre_option_home', $other );
+$focused = Site_Environment::scan( 'https.configuration' );
+$prompt = Debugora\Prompt_Generator::finding( 'universal', $focused, 'https.configuration', 'https' );
+remove_filter( 'pre_option_home', $other );
+$verify( $prompt && ! str_contains( $prompt, 'other.invalid' ) && strlen( $prompt ) <= 8192, 'Finding prompt projection' );
+printf( "Guidance and focused HTTPS prompt added %d queries\n", $wpdb->num_queries - $before );
+
 // Exercise conservative fallbacks with request-local filters, without replacing stored options.
 add_filter( 'pre_get_ready_cron_jobs', '__return_empty_array' );
 add_filter( 'upload_dir', static fn() => [ 'basedir' => 'https://canary.invalid' ] );

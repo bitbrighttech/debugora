@@ -34,15 +34,28 @@
 			pair.append(text('dt', label), text('dd', value));
 			facts.append(pair);
 		}
-		const note = item.querySelector('p');
+		const note = item.querySelector('.debugora-note');
 		note.textContent = row.note;
 		if (!row.delegated) item.querySelector('.debugora-detail').lastElementChild.remove();
-		if (!facts.children.length && !row.note && !row.delegated) {
-			// The observation already explains why no evidence could be collected.
-			const article = document.createElement('article');
-			article.className = item.className;
-			article.append(...item.querySelector('summary').childNodes);
-			return article;
+		facts.parentElement.hidden = !row.facts.length;
+		facts.parentElement.open = !row.guide.steps;
+		const guide = item.querySelector('.debugora-guide');
+		const verify = item.querySelector('.debugora-verify');
+		if (selected?.dataset.symptom && row.guide.related) guide.append(text('p', row.guide.related));
+		for (const key of ['meaning', 'impact', 'cause', 'host', 'verify']) {
+			if (!row.guide[key]) continue;
+			const section = ['host', 'verify'].includes(key) ? verify : guide;
+			section.append(text('h3', current.sections[key]), text('p', row.guide[key]));
+		}
+		const steps = item.querySelector('.debugora-steps');
+		steps.hidden = !row.guide.steps?.length;
+		if (row.status === 'informational') steps.querySelector('summary').textContent = current.sections.investigate;
+		for (const step of row.guide.steps || []) steps.querySelector('ol').append(text('li', step));
+		item.querySelector('.debugora-check-again').hidden = steps.hidden;
+		item.querySelector('.debugora-recheck').addEventListener('click', () => get('again').click());
+		if (row.prompt) {
+			const finding = { ...row.prompt, symptom: selected?.dataset.symptom || '' };
+			form.dispatchEvent(new CustomEvent('debugora-bind', { detail: { group: item, finding } }));
 		}
 		return item;
 	};
@@ -51,12 +64,15 @@
 		for (const choice of [...symptoms, ...totals]) choice.setAttribute('aria-pressed', String(choice === selected));
 	};
 	const filter = () => {
+		form.dispatchEvent(new Event('debugora-clear', { bubbles: true }));
 		const rows = Object.values(current.rows);
 		const shown = rows.filter(row => !selected || row.status === selected.dataset.status ||
 			row.symptoms.includes(selected.dataset.symptom));
-		const [label, none, empty, delegated] = get('filter-info').children;
+		const [label, none, empty, delegated, manual] = get('filter-info').children;
 		label.textContent = selected ? selected.firstElementChild.textContent.trim() || selected.textContent.trim() : '';
 		none.hidden = shown.length > 0 || !selected?.dataset.symptom;
+		manual.hidden = none.hidden;
+		manual.textContent = none.hidden ? '' : selected.dataset.manual;
 		empty.hidden = shown.length > 0 || !selected?.dataset.status;
 		delegated.hidden = !shown.some(row => row.delegated);
 		get('filter-info').hidden = !selected && delegated.hidden;

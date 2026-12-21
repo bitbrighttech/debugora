@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -48,7 +48,7 @@ if (zip) {
 	console.log(installed === 'yes' ? 'Replacing previous build' : 'Clean installation');
 	console.log(wp('plugin', 'install', '/tmp/debugora.zip', ...(installed === 'yes' ? ['--force'] : []), '--activate'));
 	const files = docker('exec', web, 'find', 'wp-content/plugins/debugora', '-type', 'f').split('\n');
-	assert.equal(files.length, 20);
+	assert.equal(files.length, 21);
 	for (const file of files) {
 		const relative = file.slice('wp-content/plugins/debugora/'.length);
 		assert.match(relative, /^(?:(?:admin|includes|languages)\/)?[a-zA-Z0-9-]+(?:\.[a-z]+)?$/);
@@ -164,6 +164,85 @@ async function browser(state) {
 		await checkBrowser(base + dashboard, admin.cookie, leaks, state);
 	}
 }
+
+// Explicit opt-in on the disposable mounted copy only. Never edit the development package.
+async function findingChecks(start) {
+	const file = realpathSync('packages/wordpress/debugora.php');
+	assert(!zip && file.replaceAll('\\', '/').endsWith('/.local/phase6d/packages/wordpress/debugora.php'));
+	assert.equal(port, 19331);
+	const original = readFileSync(file, 'utf8');
+	const warning = original.replace('Requires PHP: 8.3', 'Requires PHP: 8.5');
+	const changed = original.replace('Requires PHP: 8.3', 'Requires PHP: 8.6');
+	assert.notEqual(warning, original);
+	let expected = original;
+	const set = value => {
+		assert.equal(readFileSync(file, 'utf8'), expected, 'Unexpected fixture change');
+		writeFileSync(file, value);
+		expected = value;
+	};
+	try {
+		set(warning);
+		const first = await scan(admin, start);
+		const row = first.rows['components.minimums'];
+		assert.equal(row.status, 'warning');
+		assert(row.guide.meaning.includes('8.5') && row.guide.steps.length);
+		assert(!first.rows['rest.availability'].prompt);
+		const post = { action: 'debugora_finding', ...row.prompt, assistant: 'universal', symptom: 'component_compatibility' };
+		const durations = [];
+		for (const assistant of ['universal', 'chatgpt', 'codex', 'claude', 'claude-code']) {
+			const t = performance.now();
+			const response = await request(endpoint, admin, { ...post, assistant });
+			privateResponse(response);
+			const raw = await response.text();
+			durations.push([Math.round(performance.now() - t), Buffer.byteLength(raw)]);
+			const { success, data } = JSON.parse(raw);
+			assert(success && Buffer.byteLength(data) <= 8192);
+			clean(data);
+			assert(!/localhost|wp-content|debug\.log|nonce|cookie|password|token|\/var\//i.test(data));
+			assert(data.startsWith(['codex', 'claude-code'].includes(assistant) ? 'Inspect only' : 'Advise a WordPress'));
+			const context = JSON.parse(data.split('Diagnostic data (JSON):\n')[1]);
+			assert.equal(context.observations.required.php, '8.5');
+			assert.equal(context.reported_symptom, post.symptom);
+		}
+		console.log('Finding POST [ms, response bytes]', durations);
+		await denied(await request(endpoint, null, post), 400);
+		await denied(await request(endpoint, subscriber, post), 403);
+		await denied(await request(endpoint + '?action=debugora_finding', admin), 405);
+		const { _wpnonce, ...withoutNonce } = post;
+		await denied(await request(endpoint, admin, withoutNonce), 403);
+		for (const patch of [{ check: 'upload.limits' }, { check: 'components.minimums!' }, { _wpnonce: start._wpnonce },
+			{ stamp: post.stamp + 'a' }, { _wpnonce: 'invalid' }]) {
+			await denied(await request(endpoint, admin, { ...post, ...patch }), 403);
+		}
+		for (const patch of [{ assistant: 'Codex' }, { assistant: 'other' }, { symptom: 'editor' }, { evidence: 'zxCanary' }, { symptom: 'a'.repeat(1100) }]) {
+			await denied(await request(endpoint, admin, { ...post, ...patch }), 400);
+		}
+		assert.match(admin.token, /^[a-zA-Z0-9]+$/);
+		assert.match(post.stamp, /^\d{10}\.[a-f0-9]{64}$/);
+		const [expiredNonce, expiredStamp, foreign] = JSON.parse(php(`require 'wp-load.php';
+			$token='${admin.token}'; $id=${admin.id}; $stamp='${post.stamp}';
+			$pair=static function($value,$age=0) use ($token,$id) {
+				return ['stamp'=>$value,'_wpnonce'=>substr(wp_hash((wp_nonce_tick()-$age).'|debugora_finding_components.minimums_'.$value.'|'.$id.'|'.$token,'nonce'),-12,10)];
+			};
+			$old=(time()-1801).substr($stamp,10);
+			$other=time().'.'.hash_hmac('sha256','synthetic foreign reference',wp_salt('nonce'));
+			echo json_encode([$pair($stamp,2),$pair($old),$pair($other)]);`));
+		await denied(await request(endpoint, admin, { ...post, ...expiredNonce }), 403);
+		for (const patch of [expiredStamp, foreign]) await denied(await request(endpoint, admin, { ...post, ...patch }), 409);
+		set(changed);
+		await denied(await request(endpoint, admin, post), 409);
+		set(original);
+		await denied(await request(endpoint, admin, post), 409);
+		if (process.argv.includes('--browser')) {
+			const { checkGuidance } = await import('../packages/wordpress/tests/findings.mjs');
+			await checkGuidance(base + dashboard, admin.cookie, enabled => set(enabled ? warning : original));
+		}
+		console.log('PASS finding authorization, integrity, changed and resolved evidence, all profiles');
+		return post;
+	} finally {
+		if (expected !== original) set(original);
+	}
+}
 try {
 	subId = wp('user', 'create', testUser, testUser + '@example.invalid', '--role=subscriber', '--porcelain');
 	subscriber = session(subId);
@@ -176,6 +255,7 @@ try {
 	const neutral = 'No debug log is available. You can still use Website Diagnostics to check your website.';
 	assert(first.includes(neutral));
 	const start = scanForm(first);
+	const finding = process.argv.includes('--findings') ? await findingChecks(start) : null;
 	await denied(await request(endpoint, null, start), 400);
 	await denied(await request(endpoint, subscriber, start), 403);
 	await denied(await request(endpoint + '?action=debugora_scan', admin), 405);
@@ -311,6 +391,7 @@ try {
 	privateResponse(custom);
 	const page = await custom.text();
 	const customScan = scanForm(page);
+	if (finding) await denied(await request(endpoint, subscriber, finding), 403);
 	await scan(subscriber, customScan);
 	await denied(await request(endpoint, subscriber, { ...customScan, baseline: result.token }), 409);
 	clean(page);

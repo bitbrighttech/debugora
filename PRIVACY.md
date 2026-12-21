@@ -15,7 +15,13 @@ Choosing **Scan My Website** or a symptom before the first scan requests local c
 
 The open page keeps the latest results and a temporary baseline in memory. Scanning again sends the signed baseline back to the same site for comparison. It includes selected version, configuration and count data. The signature detects changes and does not encrypt these values. Use **Clear Comparison** to discard the baseline while keeping current findings. Baselines expire after 30 minutes. Leaving or refreshing the page clears this state. Debugora stores no scan history.
 
-## Debugging prompts in 1.1.0
+### Optional finding prompts
+
+Guidance runs on the site. For supported findings, **Generate prompt** sends a check reference, a nonce, your assistant choice and optional symptom ID to your own WordPress installation. Debugora rechecks that observation. The preview can include configuration limits, version numbers, counts and other relevant facts. It excludes logs, site addresses, names of installed components and comparison history.
+
+Review every preview and any edits before sharing. Configuration details can be private. Only copy to a destination you trust. Assistant changes and regeneration ask before replacing edits. Closing, filtering, rescanning or leaving the page can discard your draft. Clipboard contents may outlive the page.
+
+## Log debugging prompts in 1.1.0
 
 Expand a group and choose **Generate AI Prompt**. Select an assistant and choose **Generate prompt**. Local PHP templates use the current server sample independently of unmasked details. Unlike the metadata-only report, a prompt may contain a recognized error phrase, masked WordPress-relative location and line. Masking is best-effort. Even limited clues can reveal details about a site. Debugora sends nothing to an AI provider and stores no prompt history.
 

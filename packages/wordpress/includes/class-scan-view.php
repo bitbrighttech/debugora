@@ -105,13 +105,15 @@ final class Scan_View {
 				'facts'     => self::facts( $id, $row['evidence'] ),
 				'note'      => implode( ' ', $notes ),
 				'delegated' => $delegated,
+				'guide'     => Finding_Guide::help( $row ),
 			);
 		}
 		return array(
-			'rows'    => $rows,
-			'counts'  => $scan->summary,
-			'partial' => $partial,
-			'changes' => $before ? Site_Diagnostics::compare( $before, $scan ) : null,
+			'rows'     => $rows,
+			'sections' => Finding_Guide::sections(),
+			'counts'   => $scan->summary,
+			'partial'  => $partial,
+			'changes'  => $before ? Site_Diagnostics::compare( $before, $scan ) : null,
 		);
 	}
 
@@ -216,6 +218,20 @@ final class Scan_View {
 			<p><?php echo esc_html( $row['summary'] . ' ' . $row['note'] ); ?></p>
 			<?php foreach ( $row['facts'] as list( $label, $value ) ) : ?>
 				<div><?php echo esc_html( $label . ' — ' . $value ); ?></div>
+			<?php endforeach; ?>
+			<?php foreach ( $data['sections'] as $key => $label ) : ?>
+				<?php if ( ! empty( $row['guide'][ $key ] ) ) : ?>
+					<h3><?php echo esc_html( 'steps' === $key && 'informational' === $row['status'] ? $data['sections']['investigate'] : $label ); ?></h3>
+					<?php if ( 'steps' === $key ) : ?>
+						<ol>
+						<?php foreach ( $row['guide'][ $key ] as $step ) : ?>
+							<li><?php echo esc_html( $step ); ?></li>
+						<?php endforeach; ?>
+						</ol>
+					<?php else : ?>
+						<p><?php echo esc_html( $row['guide'][ $key ] ); ?></p>
+					<?php endif; ?>
+				<?php endif; ?>
 			<?php endforeach; ?>
 		<?php endforeach; ?>
 		<?php if ( current_user_can( 'view_site_health_checks' ) ) : ?>

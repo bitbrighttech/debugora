@@ -551,13 +551,13 @@
 	border-inline-start: 4px solid var(--debugora-tone, #646970);
 }
 
-.debugora .debugora-finding strong,
+.debugora .debugora-finding > summary > strong,
 .debugora .debugora-observation {
 	display: block;
 	margin-top: 4px;
 }
 
-.debugora .debugora-finding strong {
+.debugora .debugora-finding > summary > strong {
 	font-size: 15px;
 	color: var(--debugora-navy);
 }
@@ -574,6 +574,78 @@
 
 .debugora .debugora-detail p:last-child {
 	margin-bottom: 0;
+}
+
+.debugora .debugora-finding h3 {
+	font-size: 14px;
+	margin: 14px 0 4px;
+	color: var(--debugora-navy);
+}
+
+.debugora .debugora-guide > :first-child {
+	margin-top: 0;
+}
+
+.debugora .debugora-finding p {
+	margin: 4px 0 10px;
+}
+
+.debugora .debugora-steps,
+.debugora .debugora-evidence {
+	background: #fff;
+	border: 1px solid #cbd4db;
+	border-radius: 5px;
+	margin-top: 12px;
+	max-width: 80ch;
+}
+
+.debugora .debugora-steps summary,
+.debugora .debugora-evidence summary {
+	color: var(--debugora-teal);
+	font-weight: 600;
+}
+
+.debugora .debugora-steps ol {
+	line-height: 1.6;
+	padding-inline: 12px;
+}
+
+.debugora .debugora-evidence .debugora-facts {
+	padding: 12px;
+}
+
+.debugora .debugora-evidence + .debugora-note {
+	margin-top: 8px;
+}
+
+.debugora .debugora-finding .debugora-prompt-toggle.button {
+	margin-top: 0;
+}
+
+.debugora .debugora-check-again p,
+.debugora .debugora-manual:not([hidden]) {
+	display: block;
+	border-inline-start: 3px solid var(--debugora-teal);
+	padding-inline-start: 10px;
+	margin: 12px 0;
+}
+
+.debugora .debugora-check-again:not([hidden]) {
+	display: contents;
+}
+
+.debugora .debugora-check-again .button {
+	margin-inline-end: 8px;
+}
+
+.debugora #debugora-discard {
+	padding: 12px;
+	margin-top: 12px;
+	background: #fcf1dc;
+}
+
+.debugora #debugora-discard .button {
+	margin-inline-end: 12px;
 }
 
 @media (max-width: 960px) {

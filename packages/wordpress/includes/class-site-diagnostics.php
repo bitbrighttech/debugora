@@ -39,7 +39,7 @@ final class Site_Diagnostics {
 	}
 
 	/** Inject observations and clocks so rules can run without WordPress or server I/O. */
-	public static function scan( callable $read, ?int $now = null, ?callable $clock = null ): self {
+	public static function scan( callable $read, ?int $now = null, ?callable $clock = null, ?string $only = null ): self {
 		$now   ??= time();
 		$clock ??= static fn() => function_exists( 'hrtime' ) ? hrtime( true ) : false;
 		$start   = $clock();
@@ -48,7 +48,16 @@ final class Site_Diagnostics {
 			return false === $start || false === $tick || $tick - $start >= 2000000000;
 		};
 		$results = array();
+		// Recheck a finding with exactly the dependencies used during a full scan.
+		$dependencies = match ( $only ) {
+			'components.minimums' => array( 'wp.environment', 'php.extensions' ),
+			'https.configuration', 'debug.configuration' => array( 'wp.environment' ),
+			default => array(),
+		};
 		foreach ( self::checks() as $id => list( $title, $expected ) ) {
+			if ( null !== $only && $id !== $only && ! in_array( $id, $dependencies, true ) ) {
+				continue;
+			}
 			try {
 				if ( in_array( $id, array( 'rest.availability', 'loopback.availability' ), true ) ) {
 					$outcome = self::missing( 'site_health_required' );

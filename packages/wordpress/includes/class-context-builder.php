@@ -8,6 +8,78 @@
 namespace Debugora;
 
 final class Context_Builder {
+	// Fixed English prompt copy, separate from filtered translations and displayed text.
+	private const FINDINGS = array(
+		'upload.limits.uploads_disabled'              => array( 'PHP file uploads disabled', 'Confirm hosting policy before enabling uploads. Retest with a small allowed file.' ),
+		'upload.limits.post_below_file'               => array( 'Request limit below file limit', 'Allow for form overhead. Test a smaller upload and confirm supported limits with the host.' ),
+		'php.extensions.no_image_extension'           => array( 'Neither GD nor Imagick loaded', 'Check Media Handling in Site Health. Test thumbnail generation before assuming image editing fails.' ),
+		'components.minimums.minimum_not_met'         => array( 'Declared minimum version not met', 'Review declared minimums and test compatible versions on staging. This does not establish a conflict.' ),
+		'cron.overdue.events_overdue'                 => array( 'Scheduled work over one hour late', 'Check the site time zone, scheduler and Site Health. The identity and cause of delayed tasks are unknown.' ),
+		'https.configuration.mixed_schemes'           => array( 'Website address schemes differ', 'Confirm the certificate and proxy setup before testing consistent addresses and redirects on staging.' ),
+		'https.configuration.production_http'         => array( 'HTTP addresses with a production label', 'Confirm the deployment and actual HTTPS support before changing addresses. The label can be a default.' ),
+		'filesystem.uploads.negative_permission_hint' => array( 'Uploads folder may be read-only', 'Ask the host to verify storage and least-privilege access. No write test ran.' ),
+		'debug.configuration.production_display'      => array( 'Error display configured on a production-labelled site', 'Confirm the deployment and prevent public error display. Actual exposure was not tested.' ),
+	);
+
+	public static function supports_check( string $id ): bool {
+		foreach ( self::FINDINGS as $key => $copy ) {
+			if ( str_starts_with( $key, $id . '.' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public static function eligible( array $row ): bool {
+		return isset( self::FINDINGS[ $row['id'] . '.' . $row['finding'] ] )
+			&& in_array( $row['status'], array( 'warning', 'informational' ), true );
+	}
+
+	/** Only the immutable, freshly evaluated row can supply evidence. Never use rendered labels. */
+	public static function finding( Site_Diagnostics $scan, string $id, string $symptom ): ?array {
+		$row = $scan->results[ $id ] ?? null;
+		if ( ! $row || ! self::eligible( $row ) || ( '' !== $symptom && ! in_array( $symptom, $row['symptoms'], true ) ) ) {
+			return null;
+		}
+		list( $title, $review ) = self::FINDINGS[ $id . '.' . $row['finding'] ];
+		$keys                   = match ( $id ) {
+			'upload.limits' => array( 'enabled', 'file', 'post', 'wordpress' ),
+			'php.extensions' => array( 'php', 'gd', 'imagick' ),
+			'components.minimums' => array( 'installed', 'required', 'checked', 'unknown', 'shortfalls', 'affected' ),
+			'cron.overdue' => array( 'entries', 'overdue', 'disabled' ),
+			'https.configuration' => array( 'home', 'site', 'type' ),
+			'filesystem.uploads' => array( 'writable' ),
+			'debug.configuration' => array( 'debug', 'display' ),
+			default => array(),
+		};
+		$evidence = array_intersect_key( $row['evidence'], array_flip( $keys ) );
+		if ( 'upload.limits' === $id ) {
+			$evidence = array(
+				'uploads_enabled'              => $evidence['enabled'],
+				'upload_max_filesize_bytes'    => $evidence['file'],
+				'post_max_size_bytes'          => $evidence['post'],
+				'wordpress_upload_limit_bytes' => $evidence['wordpress'],
+			);
+		} elseif ( 'cron.overdue' === $id ) {
+			$evidence['traffic_trigger_disabled'] = $evidence['disabled'];
+			unset( $evidence['disabled'] );
+		}
+		$data = array(
+			'check'          => $id,
+			'title'          => $title,
+			'status'         => $row['status'],
+			'observations'   => $evidence,
+			'local_guidance' => $review,
+		);
+		if ( '' !== $symptom ) {
+			$data['reported_symptom'] = $symptom;
+		}
+		if ( $row['limitations'] ) {
+			$data['limitations'] = $row['limitations'];
+		}
+		return $data;
+	}
+
 	public static function build( array $sample, mixed $index, array $environment ): ?array {
 		$groups = $sample['groups'] ?? null;
 		if ( ! is_array( $groups ) || count( $groups ) > Error_Grouper::MAX_GROUPS || ! array_is_list( $groups ) ||

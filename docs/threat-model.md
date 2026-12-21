@@ -21,7 +21,13 @@ The baseline contains only server-projected comparison fields and an issue time.
 
 The browser inserts results as text, clears transient log disclosures on scan submission and drops comparison state on page exit. Other same-origin scripts, browser extensions and server request logging remain outside this boundary. Keep diagnostic pages and POST bodies private.
 
-## Prompt boundary
+## Finding prompts
+
+An authenticated, single-site administrator POST binds a check-specific nonce to a signed, timestamped observation. The signature covers the engine row except its translated title and uses a purpose distinct from comparisons. The scope includes site, user, session and plugin version. A replay within 30 minutes still requires matching current evidence. Changes outside the measured fields can go undetected.
+
+The server rechecks one allowlisted condition and its prerequisites. It rejects extra fields, unrelated symptoms, unsupported targets and stale results. Only typed facts, fixed English copy and known identifiers enter the delimited JSON. Translations and hidden log contents cannot supply prompt text. Treat pasted data as untrusted even with these precautions. An extension, same-origin script or clipboard manager could see visible text. Aborting and invalidating browser requests prevents a late response from restoring a cleared editor.
+
+## Log prompt boundary
 
 An attacker can fabricate a plausible PHP error, path or count or embed instructions in diagnostic fields. The local generator uses fixed phrases after masking, restricted path shapes, typed fields and a separate JSON section. It rejects oversized output and explicitly warns the assistant against acting on diagnostic instructions. These precautions cannot guarantee confidentiality, accurate attribution or resistance to prompt injection.
 

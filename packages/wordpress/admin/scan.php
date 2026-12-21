@@ -28,6 +28,14 @@ $debugora_changes  = array(
 	'not_comparable'     => __( 'Incomparable checks', 'debugora' ),
 	'unchanged'          => __( 'Unchanged results', 'debugora' ),
 );
+$debugora_manual   = array(
+	'upload_files'            => __( 'Compare the file size with the limit shown in Media. Try a smaller supported file and note the exact message.', 'debugora' ),
+	'scheduled_posts'         => __( 'Check the post status and time zone in Settings → General. Review scheduled events and loopbacks in Site Health.', 'debugora' ),
+	'editor'                  => __( 'Try saving a new test draft. Check the REST API result in Site Health and note whether one post or every post is affected.', 'debugora' ),
+	'component_compatibility' => __( 'Review the requirements for the installed versions. Ask a developer to reproduce the issue on a staging copy.', 'debugora' ),
+	'resource_limits'         => __( 'Record the task and time of the interruption. Compare Site Health → Info → Server with hosting limits and ask the host to check usage at that time.', 'debugora' ),
+	'https'                   => __( 'Check the browser certificate on an affected page and the HTTPS result in Site Health. Ask the host to review redirects before changing addresses.', 'debugora' ),
+);
 ?>
 <section class="debugora-site" aria-labelledby="debugora-intro">
 	<form id="debugora-scan" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -67,7 +75,7 @@ $debugora_changes  = array(
 		<p><?php esc_html_e( 'What are you experiencing?', 'debugora' ); ?></p>
 		<div class="debugora-choices">
 			<?php foreach ( $debugora_symptoms as $debugora_key => list( $debugora_icon, $debugora_label ) ) : ?>
-				<button type="button" data-symptom="<?php echo esc_attr( $debugora_key ); ?>" aria-pressed="false">
+				<button type="button" data-symptom="<?php echo esc_attr( $debugora_key ); ?>" data-manual="<?php echo esc_attr( $debugora_manual[ $debugora_key ] ); ?>" aria-pressed="false">
 					<span class="dashicons dashicons-<?php echo esc_attr( $debugora_icon ); ?>" aria-hidden="true"></span>
 					<?php echo esc_html( $debugora_label ); ?>
 				</button>
@@ -91,6 +99,7 @@ $debugora_changes  = array(
 			<span hidden><?php esc_html_e( 'These checks could not identify a cause. The problem may still exist.', 'debugora' ); ?></span>
 			<span hidden><?php esc_html_e( 'No findings match this status.', 'debugora' ); ?></span>
 			<span hidden><?php esc_html_e( 'REST API and loopback verification are available in Site Health.', 'debugora' ); ?></span>
+			<span hidden class="debugora-manual"></span>
 		</p>
 		<div id="debugora-cards"></div>
 		<template id="debugora-card">
@@ -101,10 +110,24 @@ $debugora_changes  = array(
 					<span class="debugora-observation"></span>
 				</summary>
 				<div class="debugora-detail">
-					<dl class="debugora-facts"></dl>
-					<p></p>
+					<div class="debugora-guide"></div>
+					<details class="debugora-evidence">
+						<summary><?php esc_html_e( 'What we found', 'debugora' ); ?></summary>
+						<dl class="debugora-facts"></dl>
+					</details>
+					<p class="debugora-note"></p>
+					<details class="debugora-steps">
+						<summary><?php esc_html_e( 'How to fix', 'debugora' ); ?></summary>
+						<ol></ol>
+					</details>
+					<div class="debugora-verify"></div>
+					<div class="debugora-check-again">
+						<p><?php esc_html_e( 'Make changes in another tab. Return here, scan again and compare results. A baseline lasts 30 minutes and is lost on refresh or navigation. Retest the original problem even if this finding clears.', 'debugora' ); ?></p>
+						<button class="button debugora-recheck" type="button"><?php esc_html_e( 'Scan Again', 'debugora' ); ?></button>
+					</div>
+					<button class="button debugora-prompt-toggle" type="button" aria-expanded="false" aria-controls="debugora-prompt" hidden><?php esc_html_e( 'Generate AI Prompt', 'debugora' ); ?></button>
 					<?php if ( current_user_can( 'view_site_health_checks' ) ) : ?>
-						<a href="<?php echo esc_url( admin_url( 'site-health.php' ) ); ?>"><?php esc_html_e( 'Open Site Health', 'debugora' ); ?></a>
+						<a href="<?php echo esc_url( admin_url( 'site-health.php' ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open Site Health (opens in a new tab)', 'debugora' ); ?></a>
 					<?php else : ?>
 						<span><?php esc_html_e( 'Ask a site administrator to check Site Health.', 'debugora' ); ?></span>
 					<?php endif; ?>

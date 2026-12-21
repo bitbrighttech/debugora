@@ -14,6 +14,7 @@ $files = [
 	'includes/class-admin.php',
 	'includes/class-context-builder.php',
 	'includes/class-error-grouper.php',
+	'includes/class-finding-guide.php',
 	'includes/class-log-parser.php',
 	'includes/class-log-reader.php',
 	'includes/class-privacy.php',

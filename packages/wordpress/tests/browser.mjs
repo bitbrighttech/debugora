@@ -78,7 +78,10 @@ async function checkScans(page, engine, state, fits, clean) {
 			await all.click();
 			await symptom.click();
 			assert.equal(await symptom.getAttribute('aria-pressed'), 'true');
-			if (!await cards.count()) assert(await page.getByText(/could not identify a cause/).isVisible());
+			if (!await cards.count()) {
+				assert(await page.getByText(/could not identify a cause/).isVisible());
+				assert((await page.locator('.debugora-manual').innerText()).trim().length > 20);
+			}
 			await fits();
 		}
 		assert.equal(calls, 1);
@@ -369,6 +372,10 @@ export async function checkBrowser(url, cookie, leaks, state) {
 				assert(await text.evaluate(el => el.selectionStart === 0 && el.selectionEnd === el.value.length));
 			}
 			await generate.click();
+			await page.locator('#debugora-keep').click();
+			assert.equal(await text.inputValue(), edit);
+			await generate.click();
+			await page.locator('#debugora-replace').click();
 			await ready.waitFor();
 			assert.equal(await text.inputValue(), generated);
 			for (const request of requests) {
@@ -501,6 +508,7 @@ export async function checkBrowser(url, cookie, leaks, state) {
 			await staticPage.getByRole('button', { name: 'Scan My Website' }).click();
 			await staticPage.getByText('Return to Debugora').waitFor();
 			assert.equal(await staticPage.locator('h2').count(), 12);
+			assert(await staticPage.locator('h3').count() >= 12);
 			console.log('PASS', engine.name(), browser.version(), 'five widths, RTL, 200% CSS zoom, keyboard, filters, sorting, races, no JS, failure and download', axe ? 'and axe' : '');
 		} finally {
 			await browser.close();

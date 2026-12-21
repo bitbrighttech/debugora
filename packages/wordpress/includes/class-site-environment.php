@@ -8,11 +8,11 @@
 namespace Debugora;
 
 final class Site_Environment {
-	public static function scan(): ?Site_Diagnostics {
+	public static function scan( ?string $only = null ): ?Site_Diagnostics {
 		if ( is_multisite() || ! current_user_can( 'manage_options' ) ) {
 			return null;
 		}
-		return Site_Diagnostics::scan( self::read( ... ) );
+		return Site_Diagnostics::scan( self::read( ... ), only: $only );
 	}
 
 	private static function read( string $id, callable $expired ): array {

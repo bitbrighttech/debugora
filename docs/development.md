@@ -82,6 +82,12 @@ Use the [website diagnostics test plan](phase-6c.md) on a disposable mounted cop
 
 The HTTP harness expects a clean site, tests the protected HTML and JSON flows and temporarily makes its own synthetic log unreadable. Use an unprivileged Linux web process with a permissions-aware volume. The future archive manifest now lists 20 runtime files. Do not build a release over the existing 1.1.0 ZIP.
 
+## Phase 6D guidance
+
+Run `npm run validate` and the [Phase 6D checks](phase-6d.md). For the optional HTTP fixture, use a **copy** under `.local/phase6d` with its own wp-env home, ports 19331/19332, PHP 8.4, debugging off and no log. Run `npm run smoke -- --findings --browser` from that copy. The harness temporarily raises the copied plugin's declared PHP minimum and restores it in a finally block. Never point the copy at a development plugin mount.
+
+Use the Phase 6C Playwright and axe setup. Set `DEBUGORA_SITE_CAPTURE` to a disposable screenshot directory. Only set `DEBUGORA_HEADLESS_SHELL` to a verified standalone Chrome Headless Shell with an isolated clipboard. This extra test writes and reads synthetic text. Leave desktop clipboard testing off on shared machines. Run `php wp-content/plugins/debugora/tests/site-integration.php missing` as an unprivileged user from the disposable WordPress root to measure query and HTTP behavior.
+
 ## Phase 1 verification
 
 Recorded locally on 2026-12-15. These are observed results for the specified builds only.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added local explanations, ordered troubleshooting and verification steps, symptom-specific help and optional prompts for selected website findings. Prompt regeneration and assistant changes ask before discarding edits.
 - Added on-demand website diagnostics, symptom and status filters, expandable findings and temporary before-and-after comparisons. Scans work with debugging disabled and without a log. The existing log review, report and prompt tools remain available separately.
 
 ## WordPress 1.1.0 (local release candidate)

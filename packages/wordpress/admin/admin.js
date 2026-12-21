@@ -1,18 +1,7 @@
 (() => {
-	const filters = document.querySelector('.debugora .debugora-filters');
-	if (!filters) return;
-
-	const list = document.getElementById('debugora-groups');
-	const groups = [...list.children];
-	const cards = [...document.querySelectorAll('.debugora-count[data-filter]')];
-	const search = document.getElementById('debugora-search');
-	const severity = document.getElementById('debugora-severity');
-	const source = document.getElementById('debugora-source');
-	const sort = document.getElementById('debugora-sort');
-	const results = document.getElementById('debugora-results');
-	const empty = document.getElementById('debugora-none');
-	const numbers = new Intl.NumberFormat(document.documentElement.lang || undefined);
-	const byCount = [...groups].sort((a, b) => Number(b.dataset.count) - Number(a.dataset.count));
+	const root = document.querySelector('.debugora');
+	if (!root) return;
+	const scan = document.getElementById('debugora-scan');
 	let active;
 
 	const clearDetails = () => {
@@ -33,7 +22,33 @@
 	};
 	let generation;
 	let revision = 0;
+	let assistant = target.value;
+	let pendingEdit;
+	const discard = document.getElementById('debugora-discard');
+	const keep = document.getElementById('debugora-keep');
+	const cancelEdit = () => {
+		pendingEdit = undefined;
+		discard.hidden = true;
+	};
+	const protectEdits = change => {
+		if (edited.hidden) return change();
+		pendingEdit = change;
+		discard.hidden = false;
+		keep.focus();
+	};
+	keep.addEventListener('click', () => {
+		cancelEdit();
+		preview.focus();
+	});
+	document.getElementById('debugora-replace').addEventListener('click', () => {
+		const change = pendingEdit;
+		cancelEdit();
+		change?.();
+		generate.focus();
+	});
 	const resetPrompt = () => {
+		cancelEdit();
+		assistant = target.value;
 		generation?.abort();
 		generation = undefined;
 		revision++;
@@ -53,33 +68,46 @@
 		clearDetails();
 		trigger.focus();
 	};
-	target.addEventListener('change', resetPrompt);
+	target.addEventListener('change', () => {
+		const next = target.value;
+		target.value = assistant;
+		protectEdits(() => {
+			target.value = next;
+			resetPrompt();
+		});
+	});
 	document.getElementById('debugora-close').addEventListener('click', closePanel);
 	panel.addEventListener('keydown', event => {
-		if (event.key === 'Escape') closePanel();
+		if (event.key === 'Escape') {
+			if (pendingEdit) keep.click();
+			else closePanel();
+		}
 	});
-	generate.addEventListener('click', async () => {
+	generate.addEventListener('click', () => protectEdits(requestPrompt));
+	async function requestPrompt() {
 		if (!active?.trigger || generate.hasAttribute('aria-disabled')) return;
-		const { group, trigger } = active;
-		const form = group.querySelector('.debugora-reveal');
+		const { group, trigger, finding } = active;
+		const form = finding ? scan : group.querySelector('.debugora-reveal');
 		resetPrompt();
 		const request = new AbortController();
 		generation = request;
 		// Keep keyboard focus inside the panel while blocking duplicate requests.
 		generate.setAttribute('aria-disabled', 'true');
 		feedback('loading');
-		const body = new URLSearchParams({
+		const body = new URLSearchParams(finding ? {
+			action: 'debugora_finding', ...finding, assistant: target.value,
+		} : {
 			action: 'debugora_prompt', _wpnonce: trigger.dataset.nonce,
 			debugora_snapshot: form.elements.debugora_snapshot.value,
 			debugora_selection: form.elements.debugora_selection.value,
 			debugora_target: target.value,
 		});
-		let failure = 'failed';
+		let failure = finding ? 'unavailable' : 'failed';
 		try {
 			const response = await fetch(form.getAttribute('action'), {
 				method: 'POST', body, mode: 'same-origin', cache: 'no-store', redirect: 'error', signal: request.signal,
 			});
-			if (response.status === 409) failure = 'stale';
+			if (response.status === 409) failure = finding ? 'changed' : 'stale';
 			if (!response.ok) throw Error();
 			const result = await response.json();
 			if (request !== generation || !group.open) return;
@@ -93,7 +121,7 @@
 		} finally {
 			if (request === generation) generate.removeAttribute('aria-disabled');
 		}
-	});
+	}
 	preview.addEventListener('input', () => {
 		revision++;
 		edited.hidden = false;
@@ -114,17 +142,17 @@
 		}
 	});
 
-	for (const group of groups) {
-		const trigger = group.querySelector('.debugora-prompt-toggle');
+	function bindPrompt(group, trigger, finding) {
 		trigger.addEventListener('click', () => {
 			if (active?.trigger === trigger) return closePanel();
 			clearDetails();
 			active = {
-				group, trigger,
+				group, trigger, finding,
 				clear: () => {
 					target.value = 'universal';
 					resetPrompt();
 					panel.hidden = true;
+					scan.closest('.debugora-site').after(panel);
 					trigger.setAttribute('aria-expanded', 'false');
 				},
 			};
@@ -136,6 +164,37 @@
 			target.focus();
 		});
 		trigger.hidden = false;
+	}
+	scan.addEventListener('debugora-bind', event => {
+		const { group, finding } = event.detail;
+		bindPrompt(group, group.querySelector('.debugora-prompt-toggle'), finding);
+	});
+	root.addEventListener('debugora-clear', clearDetails);
+	root.addEventListener('toggle', event => {
+		if (!event.target.open && active && event.target.contains(active.group)) clearDetails();
+	}, true);
+	window.addEventListener('pagehide', clearDetails);
+	document.getElementById('debugora-refresh').addEventListener('click', clearDetails);
+	scan.addEventListener('submit', clearDetails);
+	document.querySelector('.debugora-report + form')?.addEventListener('submit', clearDetails);
+
+	const filters = document.querySelector('.debugora .debugora-filters');
+	if (!filters) return;
+
+	const list = document.getElementById('debugora-groups');
+	const groups = [...list.children];
+	const cards = [...document.querySelectorAll('.debugora-count[data-filter]')];
+	const search = document.getElementById('debugora-search');
+	const severity = document.getElementById('debugora-severity');
+	const source = document.getElementById('debugora-source');
+	const sort = document.getElementById('debugora-sort');
+	const results = document.getElementById('debugora-results');
+	const empty = document.getElementById('debugora-none');
+	const numbers = new Intl.NumberFormat(document.documentElement.lang || undefined);
+	const byCount = [...groups].sort((a, b) => Number(b.dataset.count) - Number(a.dataset.count));
+
+	for (const group of groups) {
+		bindPrompt(group, group.querySelector('.debugora-prompt-toggle'));
 		const form = group.querySelector('.debugora-reveal');
 		const show = form.querySelector('[type="submit"]');
 		const hide = form.querySelector('[type="button"]');
@@ -192,9 +251,6 @@
 			show.focus();
 		});
 		group.querySelector('summary').addEventListener('click', clearDetails);
-		group.addEventListener('toggle', () => {
-			if (active && group === active.group && !group.open) clearDetails();
-		});
 		form.hidden = false;
 	}
 
@@ -236,10 +292,6 @@
 		}
 		update();
 	});
-	window.addEventListener('pagehide', clearDetails);
-	document.getElementById('debugora-refresh').addEventListener('click', clearDetails);
-	document.getElementById('debugora-scan').addEventListener('submit', clearDetails);
-	document.querySelector('.debugora-report + form')?.addEventListener('submit', clearDetails);
 	filters.hidden = results.hidden = false;
 	filters.addEventListener('input', event => {
 		if (event.target === sort) reorder();
