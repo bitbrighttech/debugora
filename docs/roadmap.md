@@ -11,11 +11,11 @@
 | 5B | [Dashboard integration](phase-5b.md) with administrator-initiated generation, editable preview and deliberate copying |
 | 5C | [Local release audit and packaging](phase-5c.md) for [WordPress 1.1.0](wordpress-1.1.0.md). Publication requires separate authorization. |
 | 6A | [One-Click Website Diagnostics](phase-6a.md) for WordPress 1.2.0 — architecture and audit only |
-| 6B | Proposed local diagnostic engine, evidence rules and resource limits |
+| 6B | [Local diagnostic engine](phase-6b.md), symptom mapping and in-memory comparison |
 | 6C | Proposed dashboard flow independent of debug settings and log availability |
 | 6D | Proposed plain-English explanations, recommended actions and local prompts for individual findings |
 | 6E | Proposed security review, compatibility, regression testing and release preparation |
 | 7 | AI agent and MCP diagnostics |
 | 8 | Additional platform integrations driven by demand |
 
-1.2.0 is a planning target. Phases 6B–6E require separate implementation requests. The scan design excludes background monitoring, automatic repairs and AI service connections. Phases 7–8 and a possible cross-platform CLI carry no release commitment. Keep future packages in this repository under their own distribution boundaries.
+1.2.0 is a planning target. Phases 6C–6E require separate implementation requests. The scan design excludes background monitoring, automatic repairs and AI service connections. Phases 7–8 and a possible cross-platform CLI carry no release commitment. Keep future packages in this repository under their own distribution boundaries.

@@ -8,9 +8,11 @@ A small bootstrap registers the Tools page on single sites. Any trusted user gra
 
 The ZIP is assembled from explicit runtime paths plus the repository license. Tests, tooling and development credentials stay outside the distribution.
 
-## Proposed website diagnostics
+## Website diagnostics engine
 
-The [Phase 6A audit and design](phase-6a.md) proposes an on-demand website scan for 1.2.0 that works without a log or active debugging. Its results, freshness checks and optional prompt context would be independent of the log sample and its metadata-only report. The following sections describe the existing 1.1.0 implementation.
+The [Phase 6B engine](phase-6b.md) implements the [Phase 6A design](phase-6a.md) inside the WordPress package. `Site_Environment` gates local reads on single-site scope and `manage_options`. `Site_Diagnostics` evaluates injected observations, projects bounded evidence and compares two in-memory snapshots. Neither component reads the log, depends on a log selection or changes the report.
+
+These classes have no bootstrap hook or endpoint yet. Phase 6C must authorize the scan POST independently of log availability and load the engine only on demand. The following sections describe the existing 1.1.0 implementation.
 
 ## Reading and grouping
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added an internal website diagnostics engine with bounded local checks, symptom mappings and in-memory comparisons. The dashboard still uses the existing log workflow.
+
 ## WordPress 1.1.0 (local release candidate)
 
 - Added local, single-group debugging prompts for ChatGPT, Codex, Claude, Claude Code and a universal assistant. Administrators can generate, review, edit and deliberately copy a prompt. The diagnostic report remains metadata-only.
