@@ -8,6 +8,10 @@ A small bootstrap registers the Tools page on single sites. Any trusted user gra
 
 The ZIP is assembled from explicit runtime paths plus the repository license. Tests, tooling and development credentials stay outside the distribution.
 
+## Proposed website diagnostics
+
+The [Phase 6A audit and design](phase-6a.md) proposes an on-demand website scan for 1.2.0 that works without a log or active debugging. Its results, freshness checks and optional prompt context would be independent of the log sample and its metadata-only report. The following sections describe the existing 1.1.0 implementation.
+
 ## Reading and grouping
 
 1. The bootstrap returns immediately outside admin requests or on multisite. WordPress registers the Tools page for users with `manage_options`. The load hook sets private, no-store headers before output. CSS and vanilla JavaScript load only on that screen.
