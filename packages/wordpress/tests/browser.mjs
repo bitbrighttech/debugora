@@ -6,6 +6,167 @@ import { readFileSync } from 'node:fs';
 const { chromium, firefox } = createRequire(import.meta.url)('playwright');
 const axe = process.env.DEBUGORA_AXE;
 
+async function checkScans(page, engine, state, fits, clean) {
+	const form = page.locator('#debugora-scan');
+	const submit = form.getByRole('button');
+	const symptoms = page.locator('[data-symptom]');
+	const totals = page.locator('.debugora-totals button');
+	const results = page.locator('#debugora-findings');
+	const cards = page.locator('#debugora-cards .debugora-finding');
+	const compare = page.locator('#debugora-compare');
+	const all = page.locator('#debugora-all');
+	const capture = async (name, selector = '.debugora') => {
+		if (engine === chromium && process.env.DEBUGORA_SITE_CAPTURE) {
+			await page.locator(selector).screenshot({ path: process.env.DEBUGORA_SITE_CAPTURE + '/' + name + '.png' });
+		}
+	};
+	const errors = [];
+	const listener = msg => {
+		if (msg.type() === 'error') errors.push(msg.type());
+	};
+	page.on('console', listener);
+	let calls = 0;
+	const count = request => {
+		if (request.url().endsWith('/admin-post.php') && request.postData()?.includes('action=debugora_scan')) ++calls;
+	};
+	page.on('request', count);
+	assert.equal(calls, 0);
+	assert(await results.isHidden());
+	assert(await submit.isVisible());
+	assert.equal(await symptoms.count(), 6);
+	if (!state.startsWith('No debug')) {
+		if (state === 'ready') {
+			const group = page.locator('details[data-severity="fatal"]');
+			await group.locator('summary').click();
+			await group.getByRole('button', { name: 'Show unmasked details' }).click();
+			await group.locator('pre').waitFor();
+			await submit.click();
+			await results.waitFor();
+			await clean();
+			await group.locator('.debugora-prompt-toggle').click();
+			await page.locator('#debugora-generate').click();
+			await page.locator('#debugora-prompt-text').waitFor();
+			await submit.click();
+			await compare.waitFor();
+			assert.equal(await page.locator('#debugora-prompt-text').inputValue(), '');
+			assert(await page.locator('#debugora-prompt').isHidden());
+		} else {
+			await submit.click();
+			await results.waitFor();
+		}
+		assert.equal(await cards.count(), 12);
+		await page.reload();
+	} else {
+		await page.setViewportSize({ width: 1440, height: 1024 });
+		await capture('first-run');
+		assert.equal(calls, 0);
+		let release;
+		const gate = new Promise(resolve => { release = resolve; });
+		await page.route('**/admin-post.php', async route => {
+			await gate;
+			await route.continue();
+		}, { times: 1 });
+		await symptoms.first().press('Enter');
+		await page.locator('[data-scan="busy"]').waitFor();
+		await submit.evaluate(button => button.click());
+		assert(await submit.isDisabled());
+		release();
+		await results.waitFor();
+		assert.equal(calls, 1);
+		assert(await page.locator('#debugora-results-title').evaluate(el => el === document.activeElement));
+		for (const symptom of await symptoms.all()) {
+			await all.click();
+			await symptom.click();
+			assert.equal(await symptom.getAttribute('aria-pressed'), 'true');
+			if (!await cards.count()) assert(await page.getByText(/could not identify a cause/).isVisible());
+			await fits();
+		}
+		assert.equal(calls, 1);
+		await all.click();
+		assert.equal(await cards.count(), 12);
+		let total = 0;
+		for (const button of await totals.all()) {
+			await button.press('Space');
+			const count = Number(await button.locator('strong').textContent());
+			total += count;
+			assert.equal(await cards.count(), count);
+			assert.equal(await button.getAttribute('aria-pressed'), 'true');
+			await button.click();
+		}
+		assert.equal(total, 12);
+		assert.equal(calls, 1);
+		await page.locator('.debugora-bucket > summary').first().press('Enter');
+		await page.locator('.debugora-finding:visible > summary').first().press('Enter');
+		await page.getByRole('link', { name: 'Open Site Health' }).first().waitFor();
+		await capture('results', '.debugora-site');
+		for (const width of [1440, 1280, 1024, 768, 390, 320]) {
+			await page.setViewportSize({ width, height: 920 });
+			await fits();
+			assert.deepEqual(await page.locator('.debugora-site button:visible').evaluateAll(items =>
+				items.filter(item => item.scrollWidth > item.clientWidth + 2 || item.scrollHeight > item.clientHeight + 2)
+					.map(item => [innerWidth, item.innerText, item.scrollWidth, item.clientWidth, item.scrollHeight, item.clientHeight])), []);
+			if (width === 390) await capture('mobile', '.debugora-site');
+		}
+		await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+		await fits();
+		await page.evaluate(() => { document.documentElement.dir = 'ltr'; });
+		await page.setViewportSize({ width: 1280, height: 960 });
+		await page.locator('#debugora-again').click();
+		await compare.waitFor();
+		await compare.press('Enter');
+		await page.locator('#debugora-changes').waitFor();
+		assert(await page.locator('[data-change="not_comparable"]').isVisible());
+		assert(await page.locator('[data-change="unchanged"]').isVisible());
+		await capture('comparison', '#debugora-comparison');
+		if (axe) {
+			await page.addScriptTag({ path: axe });
+			assert.deepEqual(await page.evaluate(async () => (await window.axe.run('.debugora', {
+				runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] },
+			})).violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target }) => target) }))), []);
+		}
+		await page.locator('#debugora-set').click();
+		assert(await compare.isHidden());
+		await page.locator('#debugora-clear').click();
+		await page.locator('#debugora-cleared').waitFor();
+		await submit.click();
+		await results.waitFor();
+		assert(await compare.isHidden());
+		await clean();
+		assert.deepEqual(errors, []);
+		page.off('console', listener);
+		await page.route('**/admin-post.php', async route => {
+			const response = await route.fetch();
+			const json = await response.json();
+			json.data.partial = true;
+			json.data.rows['wp.environment'].title = '<img src=x onerror=alert(1)>';
+			await route.fulfill({ response, json });
+		}, { times: 1 });
+		await submit.click();
+		await page.locator('#debugora-completed', { hasText: 'Scan partially completed' }).waitFor();
+		assert.equal(await cards.locator('img').count(), 0);
+		for (const [status, reason] of [[409, 'expired'], [403, 'session'], [500, 'error'], [0, 'error']]) {
+			await page.route('**/admin-post.php', route => status ? route.fulfill({ status, body: '' }) : route.abort(), { times: 1 });
+			await submit.click();
+			await page.locator('[data-scan="' + reason + '"]').waitFor();
+			assert(await results.isHidden());
+		}
+		await submit.click();
+		await results.waitFor();
+		assert(await compare.isHidden());
+		await page.evaluate(() => {
+			const now = Date.now();
+			Date.now = () => now + 1801000;
+			document.dispatchEvent(new Event('visibilitychange'));
+		});
+		await page.locator('#debugora-lost').waitFor();
+		assert(await page.locator('#debugora-set').isHidden());
+		assert(await page.locator('#debugora-clear').isHidden());
+		console.log('PASS', engine.name(), 'website scan, filters, six symptoms, six widths, keyboard, comparison, retry and privacy');
+	}
+	page.off('request', count);
+	page.off('console', listener);
+}
+
 export async function checkBrowser(url, cookie, leaks, state) {
 	for (const engine of [chromium, firefox]) {
 		const browser = await engine.launch(engine === chromium ? { channel: 'chrome' } : {});
@@ -33,6 +194,7 @@ export async function checkBrowser(url, cookie, leaks, state) {
 			await page.goto(url);
 			await clean();
 			await fits();
+			await checkScans(page, engine, state, fits, clean);
 			if (state !== 'ready') {
 				await page.getByText(state, { exact: false }).first().waitFor();
 				console.log('PASS', engine.name(), state);
@@ -336,6 +498,9 @@ export async function checkBrowser(url, cookie, leaks, state) {
 			await staticPage.getByText('Preview text report', { exact: true }).click();
 			assert(await staticPage.locator('#debugora-preview').isVisible());
 			assert(!leaks.test(await staticPage.content()));
+			await staticPage.getByRole('button', { name: 'Scan My Website' }).click();
+			await staticPage.getByText('Return to Debugora').waitFor();
+			assert.equal(await staticPage.locator('h2').count(), 12);
 			console.log('PASS', engine.name(), browser.version(), 'five widths, RTL, 200% CSS zoom, keyboard, filters, sorting, races, no JS, failure and download', axe ? 'and axe' : '');
 		} finally {
 			await browser.close();

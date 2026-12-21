@@ -12,6 +12,7 @@ final class Site_Diagnostics {
 	public const MAX_BUCKETS = 200;
 	public const MAX_EVENTS  = 500;
 	public const MAX_BYTES   = 65536;
+	public const LIFETIME    = 1800;
 	public const STATUSES    = array( 'critical', 'warning', 'unavailable', 'informational', 'passed' );
 
 	private function __construct(
@@ -389,8 +390,38 @@ final class Site_Diagnostics {
 		return $disabled ? self::result( 'informational', 'traffic_cron_disabled', $facts, array( 'external_scheduler_unknown' ) ) : self::result( 'passed', 'none_overdue', $facts );
 	}
 
+	/** Keep only comparison inputs. The caller supplies a site and session specific key. */
+	public function seal( string $key, int $issued ): string {
+		$rows = array();
+		foreach ( $this->results as $id => $row ) {
+			$rows[ $id ] = array_intersect_key( $row, array_flip( array( 'status', 'finding', 'evidence', 'limitations' ) ) );
+		}
+		$payload = bin2hex( wp_json_encode( array( $issued, $rows ) ) );
+		return hash_hmac( 'sha256', $payload, $key ) . $payload;
+	}
+
+	/** Authenticate before decoding. Never deserialize a PHP object supplied by a client. */
+	public static function open( string $token, string $key, int $now ): ?self {
+		if ( strlen( $token ) <= 64 || strlen( $token ) > self::MAX_BYTES || strlen( $token ) % 2 || ! preg_match( '/^[a-f0-9]+$/D', $token ) ) {
+			return null;
+		}
+		$payload = substr( $token, 64 );
+		if ( ! hash_equals( hash_hmac( 'sha256', $payload, $key ), substr( $token, 0, 64 ) ) ) {
+			return null;
+		}
+		$data = json_decode( hex2bin( $payload ), true, 10 );
+		if ( ! is_int( $data[0] ?? null ) || $data[0] > $now || $now - $data[0] >= self::LIFETIME || ! is_array( $data[1] ?? null ) ) {
+			return null;
+		}
+		$checks = self::checks();
+		if ( count( $data[1] ) !== count( $checks ) || array_diff_key( $checks, $data[1] ) ) {
+			return null;
+		}
+		return new self( $data[1], self::summarize( $data[1] ) );
+	}
+
 	/**
-	 * Compare only snapshots produced by this engine in memory. Issue continuity
+	 * Compare only snapshots produced by this engine. Issue continuity
 	 * and direction are separate: fewer overdue events can still be a warning.
 	 */
 	public static function compare( self $before, self $after ): array {

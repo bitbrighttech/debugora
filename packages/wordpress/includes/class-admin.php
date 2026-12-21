@@ -35,6 +35,7 @@ final class Admin {
 		$base = plugins_url( 'admin/', dirname( __DIR__ ) . '/debugora.php' );
 		wp_enqueue_style( 'debugora', $base . 'admin.css', array(), DEBUGORA_VERSION );
 		wp_enqueue_script( 'debugora', $base . 'admin.js', array(), DEBUGORA_VERSION, true );
+		wp_enqueue_script( 'debugora-scan', $base . 'scan.js', array( 'debugora' ), DEBUGORA_VERSION, true );
 	}
 
 	private function report( array $sample, int $timestamp ): string {
@@ -50,6 +51,7 @@ final class Admin {
 		$sample    = isset( $log['data'] ) ? Error_Grouper::analyze( $log ) : null;
 		$snapshot  = $sample ? self::snapshot( $log ) : '';
 		$report    = $sample ? $this->report( $sample, $timestamp ) : '';
+		require_once __DIR__ . '/class-scan-view.php';
 		require dirname( __DIR__ ) . '/admin/dashboard.php';
 	}
 
@@ -70,12 +72,68 @@ final class Admin {
 		return hash_hmac( 'sha256', $log['size'] . ':' . $log['mtime'] . ':' . $log['data'], wp_salt( 'nonce' ) );
 	}
 
-	private function verified_sample( string $action ): array {
+	private function authorize_post(): void {
 		$this->authorize();
 		if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || 'POST' !== sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) {
 			header( 'Allow: POST' );
 			wp_die( esc_html__( 'POST required.', 'debugora' ), '', 405 );
 		}
+	}
+
+	public function scan(): void {
+		$this->authorize_post();
+		header( 'X-Content-Type-Options: nosniff' );
+		if ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) ||
+			! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'debugora_scan' ) ||
+			! preg_match( '/^[a-zA-Z0-9]{10}$/D', $_POST['_wpnonce'] ) ) {
+			wp_die( esc_html__( 'Refresh Debugora to renew your session.', 'debugora' ), '', 403 );
+		}
+		if ( 'debugora_scan' !== ( $_POST['action'] ?? null ) || $_GET || $_FILES ||
+			array_diff( array_keys( $_POST ), array( 'action', '_wpnonce', 'baseline' ) ) ) {
+			wp_die( esc_html__( 'Invalid request.', 'debugora' ), '', 400 );
+		}
+
+		require_once __DIR__ . '/class-site-diagnostics.php';
+		require_once __DIR__ . '/class-site-environment.php';
+		require_once __DIR__ . '/class-scan-view.php';
+		try {
+			$session = wp_get_session_token();
+			if ( '' === $session ) {
+				wp_die( esc_html__( 'Refresh Debugora to renew your session.', 'debugora' ), '', 403 );
+			}
+			$scope  = array( 'debugora-scan-v1', DEBUGORA_VERSION, get_current_blog_id(), get_site_url(), get_current_user_id(), $session );
+			$key    = hash_hmac( 'sha256', wp_json_encode( $scope ), wp_salt( 'nonce' ) );
+			$before = null;
+			if ( isset( $_POST['baseline'] ) ) {
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- open rejects non-hex input and verifies the exact signed bytes.
+				$before = is_string( $_POST['baseline'] ) ? Site_Diagnostics::open( $_POST['baseline'], $key, time() ) : null;
+				if ( ! $before ) {
+					wp_die( esc_html__( 'Baseline expired or invalid. Start a new scan.', 'debugora' ), '', 409 );
+				}
+			}
+			$scan = Site_Environment::scan();
+			if ( ! $scan ) {
+				wp_die( esc_html__( 'Access denied.', 'debugora' ), '', 403 );
+			}
+			$data = Scan_View::present( $scan, $before );
+			if ( 'application/json' !== ( $_SERVER['HTTP_ACCEPT'] ?? '' ) ) {
+				Scan_View::fallback( $data );
+				exit;
+			}
+			$data['token']    = $scan->seal( $key, time() );
+			$data['lifetime'] = Site_Diagnostics::LIFETIME;
+			$json             = wp_json_encode( $data );
+			if ( ! $json || strlen( $json ) + 32 > Site_Diagnostics::MAX_BYTES ) {
+				throw new \LengthException();
+			}
+		} catch ( \Throwable ) {
+			wp_die( esc_html__( 'Unable to complete the scan.', 'debugora' ), '', 500 );
+		}
+		wp_send_json_success( $data );
+	}
+
+	private function verified_sample( string $action ): array {
+		$this->authorize_post();
 		if ( ! isset( $_POST['debugora_snapshot'], $_POST['debugora_selection'], $_POST['_wpnonce'] ) ||
 			! is_string( $_POST['debugora_snapshot'] ) || ! is_string( $_POST['debugora_selection'] ) || ! is_string( $_POST['_wpnonce'] ) ) {
 			wp_die( esc_html__( 'Invalid request.', 'debugora' ), '', 403 );

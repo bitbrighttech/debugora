@@ -13,6 +13,14 @@ Protect log contents, access to a single site's administration and the integrity
 | Huge or malformed log | Bound bytes, lines, entry size, context and groups. Mask only retained summaries. No background work. | Repeated authorized requests still consume resources. PHP limits and site availability remain host concerns. |
 | Dependency, CI or build compromise | No runtime packages, locked tools, reviewed plugin installer, full action commit pins, read-only CI permissions, ordinary pull_request, no publishing or explicit secrets, archive allowlist. | Review diffs and dependency updates, use isolated runners and withhold secrets from untrusted code. Runner images, tool downloads and upstream services can change. |
 
+## Website scans and comparisons
+
+Only a single-site session with `manage_options` can submit the dedicated scan POST. The client cannot select arbitrary checks, URLs or paths. The reader uses the [bounded local observations](phase-6b.md). REST and loopback checks remain unavailable here. Site Health links require a separate capability. Configuration, headers and permissions are clues with limited scope.
+
+The baseline contains only server-projected comparison fields and an issue time. A purpose-specific HMAC binds them to the schema, plugin version, site, user and session. Check length, encoding, signature, age and check set before comparison. Never accept unsigned observations. Reject expired or altered records with HTTP 409. A valid record can be reused within the same authorized session for up to 30 minutes. Clearing a tab cannot revoke copies captured elsewhere. Treat signatures as integrity protection only.
+
+The browser inserts results as text, clears transient log disclosures on scan submission and drops comparison state on page exit. Other same-origin scripts, browser extensions and server request logging remain outside this boundary. Keep diagnostic pages and POST bodies private.
+
 ## Prompt boundary
 
 An attacker can fabricate a plausible PHP error, path or count or embed instructions in diagnostic fields. The local generator uses fixed phrases after masking, restricted path shapes, typed fields and a separate JSON section. It rejects oversized output and explicitly warns the assistant against acting on diagnostic instructions. These precautions cannot guarantee confidentiality, accurate attribution or resistance to prompt injection.

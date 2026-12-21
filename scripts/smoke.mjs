@@ -48,7 +48,7 @@ if (zip) {
 	console.log(installed === 'yes' ? 'Replacing previous build' : 'Clean installation');
 	console.log(wp('plugin', 'install', '/tmp/debugora.zip', ...(installed === 'yes' ? ['--force'] : []), '--activate'));
 	const files = docker('exec', web, 'find', 'wp-content/plugins/debugora', '-type', 'f').split('\n');
-	assert.equal(files.length, 15);
+	assert.equal(files.length, 20);
 	for (const file of files) {
 		const relative = file.slice('wp-content/plugins/debugora/'.length);
 		assert.match(relative, /^(?:(?:admin|includes|languages)\/)?[a-zA-Z0-9-]+(?:\.[a-z]+)?$/);
@@ -75,10 +75,10 @@ function session(id) {
 	const result = JSON.parse(php("require 'wp-load.php'; $id=" + id + "; $exp=time()+600; $t=WP_Session_Tokens::get_instance($id)->create($exp); echo json_encode([$t,AUTH_COOKIE.'='.wp_generate_auth_cookie($id,$exp,'auth',$t).'; '.LOGGED_IN_COOKIE.'='.wp_generate_auth_cookie($id,$exp,'logged_in',$t)]);"));
 	return { id, token: result[0], cookie: result[1] };
 }
-function request(url, user, form) {
+function request(url, user, form, accept = '*/*') {
 	return fetch(base + url, {
 		method: form ? 'POST' : 'GET', redirect: 'manual',
-		headers: user ? { cookie: user.cookie } : {},
+		headers: user ? { cookie: user.cookie, accept } : { accept },
 		body: form ? new URLSearchParams(form) : undefined,
 		signal: AbortSignal.timeout(30000),
 	});
@@ -128,12 +128,36 @@ async function denied(response, status) {
 }
 // Reproduce WordPress's expired (two ticks old) nonce for this synthetic session.
 function expired(form, user) {
-	const action = [form.action, form.debugora_snapshot, form.debugora_selection].join('_');
+	const action = form.action === 'debugora_scan' ? form.action : [form.action, form.debugora_snapshot, form.debugora_selection].join('_');
 	assert.match(action, /^[a-z0-9_]+$/);
 	assert.match(user.token, /^[a-zA-Z0-9]+$/);
 	return php("require 'wp-load.php'; echo substr(wp_hash((wp_nonce_tick()-2).'|" + action + "|" + user.id + "|" + user.token + "','nonce'),-12,10);");
 }
 const admin = session(wp('user', 'get', 'admin', '--field=ID'));
+function scanForm(html) {
+	const _wpnonce = html.split('id="debugora-scan"')[1].split('</form>')[0].match(/name="_wpnonce" value="(\w+)"/)[1];
+	return { action: 'debugora_scan', _wpnonce };
+}
+async function scan(user, fields) {
+	const response = await request(endpoint, user, fields, 'application/json');
+	privateResponse(response);
+	assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+	const body = await response.text();
+	clean(body);
+	assert(Buffer.byteLength(body) <= 65536);
+	assert(!/\/var\/|wp-content|localhost|Broken callback|password|Cookie|<script/i.test(body));
+	const { success, data } = JSON.parse(body);
+	assert(success && /^[a-f0-9]+$/.test(data.token));
+	const rows = Object.values(data.rows);
+	assert.equal(rows.length, 12);
+	for (const [status, count] of Object.entries(data.counts)) assert.equal(rows.filter(row => row.status === status).length, count);
+	for (const id of ['rest.availability', 'loopback.availability']) {
+		assert.equal(data.rows[id].status, 'unavailable');
+		assert.equal(data.rows[id].delegated, true);
+	}
+	assert(data.rows['upload.limits'].facts.some(([label]) => label === 'WordPress upload limit'));
+	return data;
+}
 async function browser(state) {
 	if (process.argv.includes('--browser')) {
 		const { checkBrowser } = await import('../packages/wordpress/tests/browser.mjs');
@@ -147,8 +171,50 @@ try {
 	assert.equal((await request(dashboard, subscriber)).status, 403);
 	const missing = await request(dashboard, admin);
 	assert.equal(missing.status, 200);
-	assert((await missing.text()).includes('No standard debug.log found.'));
-	await browser('No standard debug.log found.');
+	const first = await missing.text();
+	assert(first.includes('No standard debug.log found.'));
+	const neutral = 'No debug log is available. You can still use Website Diagnostics to check your website.';
+	assert(first.includes(neutral));
+	const start = scanForm(first);
+	await denied(await request(endpoint, null, start), 400);
+	await denied(await request(endpoint, subscriber, start), 403);
+	await denied(await request(endpoint + '?action=debugora_scan', admin), 405);
+	await denied(await request(endpoint, admin, { action: start.action }), 403);
+	for (const _wpnonce of ['wrong', expired(start, admin)]) await denied(await request(endpoint, admin, { ...start, _wpnonce }), 403);
+	await denied(await request(endpoint, admin, { ...start, check: 'database.connection' }), 400);
+	const durations = [];
+	let result;
+	for (let i = 0; i < 7; ++i) {
+		const t = performance.now();
+		result = await scan(admin, start);
+		durations.push(Math.round(performance.now() - t));
+	}
+	console.log('Scan HTTP round trips in ms', durations.sort((a, b) => a - b));
+	assert.equal(result.changes, null);
+	const compare = { ...start, baseline: result.token };
+	const next = await scan(admin, compare);
+	assert.equal(next.changes['rest.availability'].change, 'not_comparable');
+	assert.equal(next.changes['debug.configuration'].change, 'unchanged');
+	for (const baseline of ['', result.token + 'ff', 'f'.repeat(65538)]) {
+		await denied(await request(endpoint, admin, { ...start, baseline }), 409);
+	}
+	const fallback = await request(endpoint, admin, start);
+	privateResponse(fallback);
+	assert.match(await fallback.text(), /Return to Debugora/);
+	console.log('PASS protected scan, no-script fallback, baseline, malformed fields and expired nonce');
+	await browser(neutral);
+	writeFixture('Synthetic unreadable log');
+	activeFixture = 'Synthetic unreadable log';
+	try {
+		assert.equal(php("echo chmod('wp-content/debug.log',0000);"), '1');
+		assert((await (await request(dashboard, admin)).text()).includes('Log cannot be read'));
+		await scan(admin, start);
+		await browser('Log cannot be read');
+	} finally {
+		assert.equal(php("echo chmod('wp-content/debug.log',0644);"), '1');
+	}
+	removeFixture(activeFixture);
+	activeFixture = undefined;
 	writeFixture('');
 	activeFixture = '';
 	assert((await (await request(dashboard, admin)).text()).includes('The log is empty.'));
@@ -162,6 +228,7 @@ try {
 	const response = await request(dashboard + '&path=ignored&file=../other', admin);
 	privateResponse(response);
 	const html = await response.text();
+	await scan(admin, scanForm(html));
 	clean(html);
 	assert(html.includes('Version ' + version));
 	assert(html.includes('&lt;script&gt;alert(') && !html.includes('<script>alert("synthetic")'));
@@ -243,6 +310,9 @@ try {
 	const custom = await request(dashboard, subscriber);
 	privateResponse(custom);
 	const page = await custom.text();
+	const customScan = scanForm(page);
+	await scan(subscriber, customScan);
+	await denied(await request(endpoint, subscriber, { ...customScan, baseline: result.token }), 409);
 	clean(page);
 	await denied(await request(endpoint, subscriber, reveal), 403);
 	await denied(await request(endpoint, subscriber, prompt), 403);
@@ -250,6 +320,7 @@ try {
 	privateResponse(await request(endpoint, subscriber, formFor(page.split('data-severity="fatal"')[1], 'debugora_reveal')));
 	privateResponse(await request(endpoint, subscriber, formFor(page.slice(page.indexOf('id="debugora-preview"')), 'debugora_export')));
 	wp('cap', 'remove', testUser, 'manage_options');
+	await denied(await request(endpoint, subscriber, customScan), 403);
 	await denied(await request(endpoint, subscriber, promptFor(page)), 403);
 	await denied(await request(dashboard, subscriber), 403);
 	await denied(await request(endpoint, subscriber, formFor(page.split('data-severity="fatal"')[1], 'debugora_reveal')), 403);

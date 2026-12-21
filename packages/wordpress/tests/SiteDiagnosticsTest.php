@@ -41,6 +41,59 @@ final class SiteDiagnosticsTest extends TestCase {
 		return $schedule;
 	}
 
+	public function test_signed_baselines_only_accept_matching_scope_freshness_and_shape(): void {
+		$scan = $this->scan( [
+			'cron.overdue' => [ 'schedule' => $this->events( 2 ) ],
+			'debug.configuration' => [ 'log' => '/private/canary.log' ],
+		] );
+		$key = 'synthetic scope';
+		$token = $scan->seal( $key, self::NOW );
+		self::assertLessThanOrEqual( Site_Diagnostics::MAX_BYTES, strlen( $token ) );
+		$raw = hex2bin( substr( $token, 64 ) );
+		self::assertStringNotContainsString( 'canary', $raw );
+		self::assertStringNotContainsString( 'title', $raw );
+		$valid = Site_Diagnostics::open( $token, $key, self::NOW + 1799 );
+		self::assertNotNull( $valid );
+		self::assertSame( Site_Diagnostics::compare( $scan, $this->scan() ), Site_Diagnostics::compare( $valid, $this->scan() ) );
+		self::assertNull( Site_Diagnostics::open( $token, 'another session', self::NOW ) );
+		self::assertNull( Site_Diagnostics::open( $token, $key, self::NOW - 1 ) );
+		self::assertNull( Site_Diagnostics::open( $token, $key, self::NOW + 1800 ) );
+		$old = bin2hex( wp_json_encode( [ self::NOW, [ 'removed.check' => [] ] ] ) );
+		$incompatible = hash_hmac( 'sha256', $old, $key ) . $old;
+		foreach ( [ '', $token . '!', str_repeat( '0', 65538 ), substr( $token, 0, -2 ), $incompatible,
+			substr_replace( $token, '00', 64, 2 ) ] as $bad ) {
+			self::assertNull( Site_Diagnostics::open( $bad, $key, self::NOW ) );
+		}
+	}
+
+	public function test_scan_projection_distinguishes_delegation_partial_coverage_and_resolutions(): void {
+		$first = $this->scan();
+		$view = Scan_View::present( $first, null );
+		self::assertFalse( $view['partial'] );
+		self::assertSame( $first->summary, $view['counts'] );
+		self::assertNull( $view['changes'] );
+		self::assertCount( 2, array_filter( array_column( $view['rows'], 'delegated' ) ) );
+		self::assertContains( [ 'WordPress upload limit', '8.00 MB' ], $view['rows']['upload.limits']['facts'] );
+		$second = $this->scan( [
+			'components.minimums' => [ 'themes' => [ [ 'php' => '8.5' ] ] ],
+			'cron.overdue' => [ 'schedule' => $this->events( 1 ) ],
+			'debug.configuration' => [ 'log' => '/private/canary.log' ],
+			'filesystem.uploads' => [ 'writable' => null ],
+		] );
+		$view = Scan_View::present( $second, $first );
+		self::assertTrue( $view['partial'] );
+		self::assertSame( 'new', $view['changes']['cron.overdue']['change'] );
+		self::assertSame( 'became_unavailable', $view['changes']['filesystem.uploads']['change'] );
+		self::assertSame( 'not_comparable', $view['changes']['components.minimums']['change'] );
+		self::assertStringNotContainsString( 'canary', wp_json_encode( $view ) );
+		self::assertSame( 'resolved', Scan_View::present( $first, $second )['changes']['cron.overdue']['change'] );
+		foreach ( $view['rows'] as $row ) {
+			self::assertNotEmpty( $row['category'] );
+			self::assertNotEmpty( $row['summary'] );
+			self::assertArrayHasKey( $row['status'], Scan_View::statuses() );
+		}
+	}
+
 	public function test_first_run_and_stable_order_without_log_or_http_reads(): void {
 		$reads = [];
 		$scan = Site_Diagnostics::scan( static function ( $id ) use ( &$reads ) {

@@ -12,7 +12,9 @@ The ZIP is assembled from explicit runtime paths plus the repository license. Te
 
 The [Phase 6B engine](phase-6b.md) implements the [Phase 6A design](phase-6a.md) inside the WordPress package. `Site_Environment` gates local reads on single-site scope and `manage_options`. `Site_Diagnostics` evaluates injected observations, projects bounded evidence and compares two in-memory snapshots. Neither component reads the log, depends on a log selection or changes the report.
 
-These classes have no bootstrap hook or endpoint yet. Phase 6C must authorize the scan POST independently of log availability and load the engine only on demand. The following sections describe the existing 1.1.0 implementation.
+The [Phase 6C dashboard](phase-6c.md) places a scan form above the independent log view. Only the authenticated `admin_post_debugora_scan` action loads the engine. The handler reuses the POST and access guard, verifies a dedicated nonce and accepts an optional signed baseline. `Scan_View` converts evidence into translated observations for plain-text DOM rendering or a basic HTML response. Symptom and status filters never change the underlying scan.
+
+The first scan supplies the baseline for the current tab. A subsequent request returns a server-side comparison. The signing scope includes the snapshot format, plugin version, site, user and login session. The server rejects invalid or expired baselines before reading the environment. Nothing is persisted. The following sections describe the existing log workflow.
 
 ## Reading and grouping
 

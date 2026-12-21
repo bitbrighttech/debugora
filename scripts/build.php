@@ -7,6 +7,8 @@ $plugin = $root . '/packages/wordpress/';
 $files = [
 	'debugora.php',
 	'admin/dashboard.php',
+	'admin/scan.php',
+	'admin/scan.js',
 	'admin/admin.css',
 	'admin/admin.js',
 	'includes/class-admin.php',
@@ -17,6 +19,9 @@ $files = [
 	'includes/class-privacy.php',
 	'includes/class-prompt-generator.php',
 	'includes/class-report.php',
+	'includes/class-site-diagnostics.php',
+	'includes/class-site-environment.php',
+	'includes/class-scan-view.php',
 	'languages/index.php',
 	'readme.txt',
 	'LICENSE',

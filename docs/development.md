@@ -76,6 +76,12 @@ Run the HTTP and browser suites on a disposable mounted site with no existing lo
 
 For an isolated, disposable browser session only, set `DEBUGORA_NATIVE_CLIPBOARD=1` for the Chrome clipboard round trip. It writes synthetic text, waits for a successful copy and compares the resulting clipboard text in the browser. The test verifies the visible string and allows native Windows CRLF representation. It can replace clipboard contents. Leave it unset on a personal desktop. Firefox and the default suite use test doubles. Use `npm run zip:smoke -- --browser` after the independent install. Run activation and HTTP checks before installing Plugin Check or deactivate the checker before repeating them.
 
+## Phase 6C dashboard
+
+Use the [website diagnostics test plan](phase-6c.md) on a disposable mounted copy with a separate wp-env home, free loopback ports and all three debug flags false. Keep the original development log untouched. Run `npm run validate` and `npm run smoke -- --browser` with the browser setup above. Set `DEBUGORA_SITE_CAPTURE` to a development screenshot folder for the scan views. The existing `DEBUGORA_CAPTURE` variable still controls log prompt captures. Set `DEBUGORA_AXE` to include dashboard accessibility checks.
+
+The HTTP harness expects a clean site, tests the protected HTML and JSON flows and temporarily makes its own synthetic log unreadable. Use an unprivileged Linux web process with a permissions-aware volume. The future archive manifest now lists 20 runtime files. Do not build a release over the existing 1.1.0 ZIP.
+
 ## Phase 1 verification
 
 Recorded locally on 2026-12-15. These are observed results for the specified builds only.

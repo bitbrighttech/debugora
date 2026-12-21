@@ -237,8 +237,9 @@
 		update();
 	});
 	window.addEventListener('pagehide', clearDetails);
-	document.querySelector('.debugora-header .button-primary').addEventListener('click', clearDetails);
-	document.querySelector('.debugora-report + form').addEventListener('submit', clearDetails);
+	document.getElementById('debugora-refresh').addEventListener('click', clearDetails);
+	document.getElementById('debugora-scan').addEventListener('submit', clearDetails);
+	document.querySelector('.debugora-report + form')?.addEventListener('submit', clearDetails);
 	filters.hidden = results.hidden = false;
 	filters.addEventListener('input', event => {
 		if (event.target === sort) reorder();

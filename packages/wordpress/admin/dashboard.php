@@ -13,7 +13,7 @@ $debugora_states   = array(
 	'ready'      => __( 'Available', 'debugora' ),
 	'empty'      => __( 'The log is empty.', 'debugora' ),
 	'custom'     => __( 'Unsupported log location', 'debugora' ),
-	'missing'    => __( 'No standard debug.log found.', 'debugora' ),
+	'missing'    => __( 'No debug log is available. You can still use Website Diagnostics to check your website.', 'debugora' ),
 	'unreadable' => __( 'Log cannot be read', 'debugora' ),
 	'unsafe'     => __( 'Unsafe log location or file type', 'debugora' ),
 	'changed'    => __( 'Log changed during analysis', 'debugora' ),
@@ -21,7 +21,7 @@ $debugora_states   = array(
 $debugora_guidance = array(
 	'empty'      => __( 'Wait for WordPress to record an entry, then refresh the analysis.', 'debugora' ),
 	'custom'     => __( 'Debugora reads only the standard debug.log in the WordPress content directory.', 'debugora' ),
-	'missing'    => __( 'WordPress creates the log when it records a message with debug logging enabled.', 'debugora' ),
+	'missing'    => __( 'No standard debug.log found.', 'debugora' ),
 	'unreadable' => __( 'Ask your site operator to check file and directory permissions.', 'debugora' ),
 	'unsafe'     => __( 'Ask your site operator to verify that the standard log is a regular file and has no links.', 'debugora' ),
 	'changed'    => __( 'Refresh the analysis after log writes or rotation settle.', 'debugora' ),
@@ -62,9 +62,8 @@ if ( $sample ) {
 <div class="wrap debugora">
 	<header class="debugora-header">
 		<div>
-			<h1>Debugora</h1>
+			<h1><span class="dashicons dashicons-chart-line" aria-hidden="true"></span>Debugora</h1>
 			<p class="debugora-tagline"><?php esc_html_e( 'Debug smarter. Build better.', 'debugora' ); ?></p>
-			<p><?php esc_html_e( 'Review recent WordPress log entries. Analysis runs on this site and leaves your files and settings untouched.', 'debugora' ); ?></p>
 		</div>
 		<div class="debugora-actions">
 			<span>
@@ -73,25 +72,21 @@ if ( $sample ) {
 				echo esc_html( sprintf( __( 'Version %s', 'debugora' ), DEBUGORA_VERSION ) );
 				?>
 			</span>
-			<a class="button button-primary" href="<?php echo esc_url( admin_url( 'tools.php?page=debugora' ) ); ?>"><?php esc_html_e( 'Refresh analysis', 'debugora' ); ?></a>
 		</div>
 	</header>
 
-	<h2><?php esc_html_e( 'Debug configuration and log status', 'debugora' ); ?></h2>
-	<div class="debugora-panel">
-		<p class="debugora-log-status"><strong><?php echo esc_html( $debugora_states[ $debugora_state ] ); ?></strong>
-			<?php echo esc_html( $debugora_guidance[ $debugora_state ] ?? '' ); ?>
-		</p>
-		<dl class="debugora-facts">
-			<?php foreach ( $debugora_status as $debugora_label => $debugora_value ) : ?>
-				<div><dt><?php echo esc_html( $debugora_label ); ?></dt><dd><?php echo esc_html( $debugora_value ); ?></dd></div>
-			<?php endforeach; ?>
-		</dl>
-		<?php if ( ! WP_DEBUG || ! WP_DEBUG_LOG ) : ?>
-			<p><?php esc_html_e( 'WordPress debug logging is inactive. An existing standard log can still be reviewed.', 'debugora' ); ?></p>
-		<?php endif; ?>
-	</div>
+	<?php require __DIR__ . '/scan.php'; ?>
 
+	<div class="debugora-section-title">
+		<h2><?php esc_html_e( 'Log Analysis', 'debugora' ); ?></h2>
+		<a id="debugora-refresh" class="button" href="<?php echo esc_url( admin_url( 'tools.php?page=debugora' ) ); ?>"><?php esc_html_e( 'Refresh analysis', 'debugora' ); ?></a>
+	</div>
+	<?php if ( 'ready' !== $debugora_state ) : ?>
+		<p class="debugora-panel debugora-log-status">
+			<?php echo esc_html( $debugora_states[ $debugora_state ] ); ?>
+			<?php echo esc_html( 'missing' === $debugora_state ? '' : $debugora_guidance[ $debugora_state ] ); ?>
+		</p>
+	<?php endif; ?>
 	<?php if ( $sample ) : ?>
 		<h2><?php esc_html_e( 'Analysis summary', 'debugora' ); ?></h2>
 		<div class="debugora-panel">
@@ -267,8 +262,20 @@ if ( $sample ) {
 		</div>
 	<?php endif; ?>
 
-	<h2><?php esc_html_e( 'Privacy and operations', 'debugora' ); ?></h2>
+	<h2><?php esc_html_e( 'Advanced Configuration and Privacy', 'debugora' ); ?></h2>
 	<div class="debugora-panel">
+		<details>
+			<summary><?php esc_html_e( 'Debug configuration and log status', 'debugora' ); ?></summary>
+			<p><?php echo esc_html( 'missing' === $debugora_state ? $debugora_guidance['missing'] : $debugora_states[ $debugora_state ] ); ?></p>
+			<dl class="debugora-facts">
+				<?php foreach ( $debugora_status as $debugora_label => $debugora_value ) : ?>
+					<div><dt><?php echo esc_html( $debugora_label ); ?></dt><dd><?php echo esc_html( $debugora_value ); ?></dd></div>
+				<?php endforeach; ?>
+			</dl>
+			<?php if ( ! WP_DEBUG || ! WP_DEBUG_LOG ) : ?>
+				<p><?php esc_html_e( 'WordPress debug logging is inactive. An existing standard log can still be reviewed.', 'debugora' ); ?></p>
+			<?php endif; ?>
+		</details>
 		<p><?php esc_html_e( 'Masking is best-effort. Keep diagnostics private because unrecognized secrets can remain visible.', 'debugora' ); ?></p>
 		<p><?php esc_html_e( 'Limit production debugging and log retention. Restrict direct web access to debug.log on your server.', 'debugora' ); ?></p>
 	</div>

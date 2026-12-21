@@ -13,7 +13,7 @@
     "zip:smoke": "node scripts/smoke.mjs zip",
     "test": "composer --working-dir=packages/wordpress test",
     "standards": "composer --working-dir=packages/wordpress standards",
-    "validate": "composer --working-dir=packages/wordpress validate --strict && composer --working-dir=packages/wordpress check-platform-reqs && php scripts/lint.php && node --check packages/wordpress/admin/admin.js && node --check packages/wordpress/tests/browser.mjs && node --check scripts/smoke.mjs && node --check scripts/environment.mjs && npm test && npm run standards",
+    "validate": "composer --working-dir=packages/wordpress validate --strict && composer --working-dir=packages/wordpress check-platform-reqs && php scripts/lint.php && node --check packages/wordpress/admin/admin.js && node --check packages/wordpress/admin/scan.js && node --check packages/wordpress/tests/browser.mjs && node --check scripts/smoke.mjs && node --check scripts/environment.mjs && npm test && npm run standards",
     "benchmark": "php packages/wordpress/tests/benchmark.php",
     "build": "php scripts/build.php",
     "smoke": "node scripts/smoke.mjs"
