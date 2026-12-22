@@ -64,9 +64,13 @@ Use a fresh checkout or ignored archive copy for other pairs. In the copy only, 
 
 To run [Plugin Check](https://wordpress.org/plugins/plugin-check/) on a disposable, independently installed ZIP, use that site's CLI container after ZIP smoke. Run `wp plugin install plugin-check --activate` and `wp plugin check debugora --require=./wp-content/plugins/plugin-check/cli.php` inside the container. This requests runtime checks in addition to static checks. Review the actual output, including warnings. Do not include the tool in the archive.
 
+## Branding checks
+
+For 1.2.1, follow the disposable ZIP procedure below. Inspect the 36 px mark at desktop and mobile widths and check the Debugora submenu under Tools in normal, hover, active and collapsed states. Only the submenu stylesheet and monochrome mask are shared across eligible admin screens. Keep the original artwork outside the ZIP.
+
 ## Phase 6E package checks
 
-Run the normal validation and audit commands before building. The build checks version agreement and a closed 21-file manifest. Build twice and compare the adjacent checksums. Independently compare the installed files with the reviewed checkout.
+Run the normal validation and audit commands before building. The build checks version agreement and a closed 24-file manifest. Build twice and compare the adjacent checksums. Independently compare the installed files with the reviewed checkout.
 
 Use a separate copy under `.local/phase6e/stable` with its own dependencies and wp-env home. Use WordPress 7.2, the Ipsum theme, PHP 8.4, ports 19401 and 19402, no plugin mapping, no existing log and all debug flags false in the ZIP config. Run `npm run zip:start` and `npm run zip:smoke -- --findings --browser` in that copy. The opt-in fixture temporarily varies the disposable theme's PHP requirement, checks the previous bytes on each change and restores it in a finally block. The installed plugin remains unchanged. Run Plugin Check separately and finish with `npm run zip:stop`.
 

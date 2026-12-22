@@ -18,4 +18,4 @@
 | 7 | AI agent and MCP diagnostics |
 | 8 | Additional platform integrations driven by demand |
 
-1.2.0 is a local candidate. Integration and publication require separate authorization. The scan design excludes background monitoring, automatic repairs and AI service connections. Phases 7–8 and a possible cross-platform CLI carry no release commitment. Keep future packages in this repository under their own distribution boundaries.
+1.2.0 is published. [1.2.1](wordpress-1.2.1.md) is a branding-only patch. Integration and publication require separate authorization. The scan design excludes background monitoring, automatic repairs and AI service connections. Phases 7–8 and a possible cross-platform CLI carry no release commitment. Keep future packages in this repository under their own distribution boundaries.

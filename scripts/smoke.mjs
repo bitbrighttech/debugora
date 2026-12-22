@@ -48,7 +48,7 @@ if (zip) {
 	console.log(installed === 'yes' ? 'Replacing previous build' : 'Clean installation');
 	console.log(wp('plugin', 'install', '/tmp/debugora.zip', ...(installed === 'yes' ? ['--force'] : []), '--activate'));
 	const files = docker('exec', web, 'find', 'wp-content/plugins/debugora', '-type', 'f').split('\n');
-	assert.equal(files.length, 21);
+	assert.equal(files.length, 24);
 	for (const file of files) {
 		const relative = file.slice('wp-content/plugins/debugora/'.length);
 		assert.match(relative, /^(?:(?:admin|includes|languages)\/)?[a-zA-Z0-9-]+(?:\.[a-z]+)?$/);
@@ -275,14 +275,25 @@ try {
 	for (const path of ['/', '/wp-admin/index.php']) {
 		const page = await request(path, admin);
 		assert.equal(page.status, 200);
-		assert(!(await page.text()).includes('/plugins/debugora/admin/'));
+		const html = await page.text();
+		const menu = '/plugins/debugora/admin/menu.css?ver=' + version;
+		assert.equal(html.includes(menu), path === '/wp-admin/index.php');
+		assert(!html.replace(menu, '').includes('/plugins/debugora/admin/'));
 	}
-	for (const asset of ['admin.js', 'scan.js', 'admin.css']) {
+	for (const asset of ['admin.js', 'scan.js', 'admin.css', 'menu.css']) {
 		const url = '/wp-content/plugins/debugora/admin/' + asset + '?ver=' + version;
 		assert(first.includes(url));
 		const response = await request(url);
 		assert.equal(response.status, 200);
 		assert.deepEqual(Buffer.from(await response.arrayBuffer()), readFileSync('packages/wordpress/admin/' + asset));
+	}
+	for (const asset of ['debugora-logo.svg', 'debugora-menu-icon.svg']) {
+		const response = await request('/wp-content/plugins/debugora/admin/' + asset);
+		assert.equal(response.status, 200);
+		assert.match(response.headers.get('content-type'), /^image\/svg\+xml/);
+		const svg = await response.text();
+		assert.equal(svg, readFileSync('packages/wordpress/admin/' + asset, 'utf8'));
+		assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 512 512">(?:<path d="[MmLlHhVvCcSsQqTtAaZz0-9., -]+" fill="#[0-9a-f]+"\/>){2}<\/svg>\s*$/);
 	}
 	const start = scanForm(first);
 	const finding = process.argv.includes('--findings') ? await findingChecks(start) : null;

@@ -1,0 +1,11 @@
+#adminmenu #menu-tools a[href="tools.php?page=debugora"]::before {
+	content: "";
+	display: inline-block;
+	width: 16px;
+	height: 16px;
+	margin-inline-end: 5px;
+	vertical-align: middle;
+	background-color: currentColor;
+	-webkit-mask: url("debugora-menu-icon.svg") center / contain no-repeat;
+	mask: url("debugora-menu-icon.svg") center / contain no-repeat;
+}

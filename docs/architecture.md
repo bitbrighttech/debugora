@@ -6,7 +6,9 @@ Debugora is a local-first toolkit maintained by BitBright Technologies. Every pa
 
 A small bootstrap registers the Tools page on single sites. Any trusted user granted `manage_options` can analyze the standard log, including a custom role. The reader takes a trusted content directory from WordPress. It never accepts a request path. A bounded tail feeds a PHP parser and grouper independent of WordPress. A small Privacy class masks messages after grouping. The view escapes masked text at output. The report builder projects the analysis onto a fixed set of safe fields. Session nonces bind each protected action to its sample and selection. No diagnostic storage, external service or runtime package manager is required.
 
-The [1.2.0 distribution](phase-6e.md) is assembled from 21 explicit paths, including the repository license. The build checks the header, runtime and readme versions before opening the ZIP. Tests, tooling and development credentials stay outside the distribution.
+The [1.2.1 distribution](wordpress-1.2.1.md) is assembled from 24 explicit paths, including the repository license. The build checks the header, runtime and readme versions before opening the ZIP. Tests, tooling and development credentials stay outside the distribution.
+
+The Tools submenu uses a small stylesheet and a local SVG mask that inherits the link color. WordPress loads that stylesheet only for users with the menu entry. The full-color logo, dashboard styles and scripts stay on the Debugora screen. Both marks are decorative.
 
 ## Website diagnostics engine
 

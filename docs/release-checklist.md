@@ -1,4 +1,10 @@
-# WordPress 1.2.0 release checklist
+# WordPress 1.2.1 release checklist
+
+- Check the [branding validation record](wordpress-1.2.1.md), 24-file ZIP and matching checksum. Preserve the 1.2.0 release.
+- Check the installed header, Tools submenu and first directory screenshot. Verify artwork rights before publication.
+- Obtain separate authorization for any push, integration, tag, publication or directory submission.
+
+## WordPress 1.2.0 release checklist (historical)
 
 - Review the [audit](phase-6e.md), [draft notes](wordpress-1.2.0.md), [directory submission steps](wordpress-org-submission.md) and remaining manual checks.
 - Compare the candidate ZIP with its adjacent SHA-256 file. Reproduce it from the approved source and repeat affected tests if the bytes change.

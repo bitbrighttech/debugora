@@ -63,7 +63,7 @@ if ( $sample ) {
 <div class="wrap debugora">
 	<header class="debugora-header">
 		<div>
-			<h1><span class="dashicons dashicons-chart-line" aria-hidden="true"></span>Debugora</h1>
+			<h1>Debugora</h1>
 			<p class="debugora-tagline"><?php esc_html_e( 'Debug smarter. Build better.', 'debugora' ); ?></p>
 		</div>
 		<div class="debugora-actions">

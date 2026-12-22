@@ -4,12 +4,14 @@
 
 Debugora for WordPress helps administrators troubleshoot a single site even when debugging is off and there is no log. Start with a symptom, see which settings might matter and check the effect of a change. The plugin runs locally and leaves settings and files alone.
 
-Maintained by Md Sarwar at BitBright Technologies. [1.1.0](docs/wordpress-1.1.0.md) is the stable baseline. [1.2.0](docs/wordpress-1.2.0.md) is a local release candidate. [Validation record](docs/phase-6e.md) · [Directory readme](packages/wordpress/readme.txt) · [Roadmap](docs/roadmap.md)
+Maintained by Md Sarwar at BitBright Technologies. [1.2.0](https://github.com/bitbrighttech/debugora/releases/tag/wordpress-v1.2.0) is the stable release. [1.2.1](docs/wordpress-1.2.1.md) updates the dashboard and Tools menu branding.
+
+[Directory readme](packages/wordpress/readme.txt) · [Roadmap](docs/roadmap.md)
 
 ## Install or upgrade
 
 1. Use WordPress **6.6+**, PHP **8.3+** and a trusted account with `manage_options`. Back up before upgrading.
-2. Use the installation ZIP and matching `.zip.sha256` file from the same [GitHub release](https://github.com/bitbrighttech/debugora/releases) or local build. For this candidate compare `Get-FileHash -Algorithm SHA256 dist/debugora-wordpress-1.2.0.zip` or `sha256sum dist/debugora-wordpress-1.2.0.zip` with the recorded digest. Automatic source archives contain development files.
+2. Use the installation ZIP and matching `.zip.sha256` file from the same [GitHub release](https://github.com/bitbrighttech/debugora/releases) or local build. For the local build compare `Get-FileHash -Algorithm SHA256 dist/debugora-wordpress-1.2.1.zip` or `sha256sum dist/debugora-wordpress-1.2.1.zip` with the recorded digest. Automatic source archives contain development files.
 3. Choose **Plugins → Add New Plugin → Upload Plugin**. Install and activate, or choose **Replace current with uploaded**. Verify the version under **Tools → Debugora**. No migration is needed. Removing the plugin leaves existing logs and site settings in place.
 
 ## Troubleshoot a problem

@@ -330,7 +330,6 @@
 	font-size: 26px;
 }
 
-.debugora .debugora-header h1 span,
 .debugora .debugora-choices .dashicons {
 	background: #e2f5f2;
 	color: var(--debugora-teal);
@@ -339,9 +338,12 @@
 	flex: none;
 }
 
-.debugora .debugora-header h1 span {
-	background: var(--debugora-teal);
-	color: #fff;
+.debugora .debugora-header h1::before {
+	content: "";
+	flex: none;
+	width: 36px;
+	height: 36px;
+	background: url("debugora-logo.svg") center / contain no-repeat;
 }
 
 .debugora .debugora-header > div:first-child,

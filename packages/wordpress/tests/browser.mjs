@@ -64,6 +64,17 @@ async function checkScans(page, engine, state, fits, clean) {
 		await page.reload();
 	} else {
 		await page.setViewportSize({ width: 1440, height: 1024 });
+		const logo = page.locator('.debugora-header h1');
+		assert.equal(await logo.innerText(), 'Debugora');
+		assert(await logo.evaluate(el => {
+			const style = getComputedStyle(el, '::before');
+			return style.width === '36px' && style.height === '36px' && style.backgroundImage.includes('debugora-logo.svg');
+		}));
+		const link = page.locator('#menu-tools a[href="tools.php?page=debugora"]');
+		assert(await link.evaluate(el => {
+			const style = getComputedStyle(el, '::before');
+			return style.maskImage.includes('debugora-menu-icon.svg') && style.backgroundColor === getComputedStyle(el).color;
+		}));
 		await capture('first-run');
 		assert.equal(calls, 0);
 		let release;

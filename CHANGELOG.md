@@ -1,12 +1,16 @@
 # Changelog
 
+## WordPress 1.2.1 - 2026-12-22
+
+- Replaced the dashboard chart icon with the full-color Debugora logo. The new monochrome icon beside Tools > Debugora follows the admin color scheme.
+
 ## WordPress 1.2.0 - 2026-12-22
 
 - Clarified empty logs, inactive debug settings, scheduling, upload limits and verification. Opening a finding clears any displayed log disclosure or prompt.
 - Added local explanations, ordered troubleshooting and verification steps, symptom-specific help and optional prompts for selected website findings. Prompt regeneration and assistant changes ask before discarding edits.
 - Added on-demand website diagnostics, symptom and status filters, expandable findings and temporary before-and-after comparisons. Scans work with debugging disabled and without a log. The existing log review, report and prompt tools remain available separately.
 
-## WordPress 1.1.0 (local release candidate)
+## WordPress 1.1.0
 
 - Added local, single-group debugging prompts for ChatGPT, Codex, Claude, Claude Code and a universal assistant. Administrators can generate, review, edit and deliberately copy a prompt. The diagnostic report remains metadata-only.
 - Retain fixed clues for deprecated functions, file inclusion and exhausted memory. Ask for redacted context when message classification is unavailable.

@@ -11,8 +11,13 @@ final class Admin {
 	public function register(): void {
 		$hook = add_management_page( 'Debugora', 'Debugora', 'manage_options', 'debugora', array( $this, 'render' ) );
 		if ( $hook ) {
+			add_action( 'admin_enqueue_scripts', array( $this, 'menu_style' ) );
 			add_action( 'load-' . $hook, array( $this, 'load' ) );
 		}
+	}
+
+	public function menu_style(): void {
+		wp_enqueue_style( 'debugora-menu', plugins_url( 'admin/menu.css', dirname( __DIR__ ) . '/debugora.php' ), array(), DEBUGORA_VERSION );
 	}
 
 	private function authorize(): void {

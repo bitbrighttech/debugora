@@ -4,7 +4,7 @@ Tags: diagnostics, troubleshooting, debugging, debug log
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -52,7 +52,7 @@ Debugora is maintained by BitBright Technologies. [Source and development instru
 == Installation ==
 
 1. Use a single WordPress site running WordPress 6.6 or later and PHP 8.3 or later. Back up before upgrading.
-2. For manual installation use the plugin ZIP, such as `debugora-wordpress-1.2.0.zip`. For [GitHub releases](https://github.com/bitbrighttech/debugora/releases), verify the attached ZIP against its matching SHA-256 file. The automatic source archives contain development files.
+2. For manual installation use the plugin ZIP, such as `debugora-wordpress-1.2.1.zip`. For [GitHub releases](https://github.com/bitbrighttech/debugora/releases), verify the attached ZIP against its matching SHA-256 file. The automatic source archives contain development files.
 3. Open **Plugins → Add New Plugin → Upload Plugin**. Install and activate Debugora, or choose **Replace current with uploaded** for an upgrade.
 4. Open **Tools → Debugora** and select a symptom or choose **Scan My Website**.
 
@@ -104,6 +104,9 @@ Use [GitHub Issues](https://github.com/bitbrighttech/debugora/issues) with synth
 
 == Changelog ==
 
+= 1.2.1 =
+* Added the Debugora logo to the dashboard header and a matching monochrome icon under Tools.
+
 = 1.2.0 =
 * Scan without a log, narrow results by symptom, review guidance and compare two scans.
 * Generate a local prompt for one supported finding. Log analysis and reports remain separate.
@@ -132,6 +135,9 @@ Use [GitHub Issues](https://github.com/bitbrighttech/debugora/issues) with synth
 * Initial development version.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+Branding update only. Diagnostics, log analysis, prompts and settings are unchanged.
 
 = 1.2.0 =
 Adds website diagnostics and temporary comparisons. No settings change or log setup is required. Open Tools → Debugora to start.
