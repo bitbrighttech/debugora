@@ -417,6 +417,34 @@ final class SiteDiagnosticsTest extends TestCase {
 		}
 	}
 
+	public function test_all_actionable_conditions_generate_only_matching_prompt_evidence(): void {
+		$cases = [
+			[ 'upload.limits', 'uploads_disabled', [ 'enabled' => '0' ] ],
+			[ 'upload.limits', 'post_below_file', [ 'post' => '4M' ] ],
+			[ 'php.extensions', 'no_image_extension', [ 'gd' => false ] ],
+			[ 'components.minimums', 'minimum_not_met', [ 'plugins' => [ [ 'php' => '8.5', 'wordpress' => '6.6' ] ] ] ],
+			[ 'cron.overdue', 'events_overdue', [ 'schedule' => $this->events( 2 ) ] ],
+			[ 'https.configuration', 'mixed_schemes', [ 'home' => 'http', 'secure' => false ] ],
+			[ 'https.configuration', 'production_http', [ 'home' => 'http', 'site' => 'http', 'secure' => false ] ],
+			[ 'filesystem.uploads', 'negative_permission_hint', [ 'writable' => false ] ],
+			[ 'debug.configuration', 'production_display', [ 'debug' => true, 'display' => true, 'log' => '/canary' ] ],
+		];
+		foreach ( $cases as [ $id, $finding, $input ] ) {
+			$scan = $this->scan( [ $id => $input ] );
+			self::assertSame( $finding, $scan->results[ $id ]['finding'] );
+			foreach ( [ 'universal', 'chatgpt', 'claude', 'codex', 'claude-code' ] as $target ) {
+				$prompt = Prompt_Generator::finding( $target, $scan, $id, '' );
+				self::assertNotNull( $prompt );
+				self::assertLessThanOrEqual( 8192, strlen( $prompt ) );
+				self::assertStringNotContainsString( 'canary', $prompt );
+				$data = json_decode( explode( "Diagnostic data (JSON):\n", $prompt )[1], true, 10, JSON_THROW_ON_ERROR );
+				self::assertSame( $id, $data['check'] );
+				self::assertNotEmpty( $data['observations'] );
+				self::assertArrayNotHasKey( 'reported_symptom', $data );
+			}
+		}
+	}
+
 	public function test_finding_recheck_only_reads_required_dependencies(): void {
 		foreach ( [
 			'components.minimums' => [ 'wp.environment', 'php.extensions', 'components.minimums' ],

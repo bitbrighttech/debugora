@@ -98,12 +98,11 @@ final class Admin {
 	public function scan(): void {
 		$this->authorize_post();
 		header( 'X-Content-Type-Options: nosniff' );
-		if ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) ||
-			! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'debugora_scan' ) ||
-			! preg_match( '/^[a-zA-Z0-9]{10}$/D', $_POST['_wpnonce'] ) ) {
+		$nonce = isset( $_POST['_wpnonce'] ) && is_string( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+		if ( ! preg_match( '/^[a-zA-Z0-9]{10}$/D', $nonce ) || $nonce !== $_POST['_wpnonce'] || ! wp_verify_nonce( $nonce, 'debugora_scan' ) ) {
 			wp_die( esc_html__( 'Refresh Debugora to renew your session.', 'debugora' ), '', 403 );
 		}
-		if ( 'debugora_scan' !== ( $_POST['action'] ?? null ) || $_GET || $_FILES ||
+		if ( ! isset( $_POST['action'] ) || 'debugora_scan' !== $_POST['action'] || $_GET || $_FILES ||
 			array_diff( array_keys( $_POST ), array( 'action', '_wpnonce', 'baseline' ) ) ) {
 			wp_die( esc_html__( 'Invalid request.', 'debugora' ), '', 400 );
 		}
@@ -127,7 +126,7 @@ final class Admin {
 				wp_die( esc_html__( 'Access denied.', 'debugora' ), '', 403 );
 			}
 			$data = Scan_View::present( $scan, $before );
-			if ( 'application/json' !== ( $_SERVER['HTTP_ACCEPT'] ?? '' ) ) {
+			if ( ! isset( $_SERVER['HTTP_ACCEPT'] ) || 'application/json' !== $_SERVER['HTTP_ACCEPT'] ) {
 				Scan_View::fallback( $data );
 				exit;
 			}
@@ -158,7 +157,7 @@ final class Admin {
 	public function finding_prompt(): void {
 		$this->authorize_post();
 		header( 'X-Content-Type-Options: nosniff' );
-		if ( (int) ( $_SERVER['CONTENT_LENGTH'] ?? 0 ) > 1024 ) {
+		if ( isset( $_SERVER['CONTENT_LENGTH'] ) && absint( wp_unslash( $_SERVER['CONTENT_LENGTH'] ) ) > 1024 ) {
 			wp_die( esc_html__( 'Invalid request.', 'debugora' ), '', 400 );
 		}
 		if ( ! isset( $_POST['check'], $_POST['stamp'], $_POST['_wpnonce'] ) ||
@@ -167,19 +166,21 @@ final class Admin {
 		}
 		$id    = sanitize_text_field( wp_unslash( $_POST['check'] ) );
 		$stamp = sanitize_text_field( wp_unslash( $_POST['stamp'] ) );
-		if ( $id !== $_POST['check'] || $stamp !== $_POST['stamp'] ||
+		$nonce = sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) );
+		if ( $id !== $_POST['check'] || $stamp !== $_POST['stamp'] || $nonce !== $_POST['_wpnonce'] ||
 			! preg_match( '/^[a-z]{2,16}\.[a-z]{2,16}$/D', $id ) || ! preg_match( '/^\d{10}\.[a-f0-9]{64}$/D', $stamp ) ||
-			! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'debugora_finding_' . $id . '_' . $stamp ) ||
-			! preg_match( '/^[a-zA-Z0-9]{10}$/D', $_POST['_wpnonce'] ) ) {
+			! preg_match( '/^[a-zA-Z0-9]{10}$/D', $nonce ) || ! wp_verify_nonce( $nonce, 'debugora_finding_' . $id . '_' . $stamp ) ) {
 			wp_die( esc_html__( 'Invalid or expired request.', 'debugora' ), '', 403 );
 		}
-		if ( 'debugora_finding' !== ( $_POST['action'] ?? null ) || $_GET || $_FILES ||
+		if ( ! isset( $_POST['action'] ) || 'debugora_finding' !== $_POST['action'] || $_GET || $_FILES ||
 			array_diff( array_keys( $_POST ), array( 'action', 'check', 'stamp', '_wpnonce', 'assistant', 'symptom' ) ) ||
-			! isset( $_POST['assistant'], $_POST['symptom'] ) || ! is_string( $_POST['assistant'] ) || ! is_string( $_POST['symptom'] ) ||
-			! Prompt_Generator::supports( $_POST['assistant'] ) || ! preg_match( '/^[a-z_]{0,32}$/D', $_POST['symptom'] ) ) {
+			! isset( $_POST['assistant'], $_POST['symptom'] ) || ! is_string( $_POST['assistant'] ) || ! is_string( $_POST['symptom'] ) ) {
 			wp_die( esc_html__( 'Invalid request.', 'debugora' ), '', 400 );
 		}
-		if ( ! Context_Builder::supports_check( $id ) ) {
+		$assistant = sanitize_key( wp_unslash( $_POST['assistant'] ) );
+		$symptom   = sanitize_key( wp_unslash( $_POST['symptom'] ) );
+		if ( $assistant !== $_POST['assistant'] || $symptom !== $_POST['symptom'] ||
+			! Prompt_Generator::supports( $assistant ) || ! preg_match( '/^[a-z_]{0,32}$/D', $symptom ) || ! Context_Builder::supports_check( $id ) ) {
 			wp_die( esc_html__( 'Invalid request.', 'debugora' ), '', 400 );
 		}
 		$issued = (int) substr( $stamp, 0, 10 );
@@ -196,7 +197,7 @@ final class Admin {
 				! hash_equals( $stamp, self::finding_stamp( $row, $issued, self::session_key( 'debugora-finding-v1' ) ) ) ) {
 				wp_die( esc_html__( 'The finding changed. Scan again.', 'debugora' ), '', 409 );
 			}
-			$prompt = Prompt_Generator::finding( sanitize_key( wp_unslash( $_POST['assistant'] ) ), $scan, $id, sanitize_key( wp_unslash( $_POST['symptom'] ) ) );
+			$prompt = Prompt_Generator::finding( $assistant, $scan, $id, $symptom );
 		} catch ( \Throwable ) {
 			wp_die( esc_html__( 'Prompt unavailable.', 'debugora' ), '', 500 );
 		}

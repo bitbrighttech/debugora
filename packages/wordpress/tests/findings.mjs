@@ -113,7 +113,7 @@ export async function checkGuidance(url, cookie, warning) {
 			const fits = async () => assert(await page.evaluate(() =>
 				document.documentElement.scrollWidth <= innerWidth + 2 &&
 				document.querySelector('.debugora').scrollWidth <= document.querySelector('.debugora').clientWidth + 2));
-			for (const width of [1440, 1280, 768, 390, 320]) {
+			for (const width of [1440, 1280, 1024, 768, 390, 320]) {
 				await page.setViewportSize({ width, height: 1800 });
 				await fits();
 			}
@@ -157,7 +157,7 @@ export async function checkGuidance(url, cookie, warning) {
 			await page.locator('[data-change="resolved"]').waitFor();
 			await capture(page.locator('#debugora-comparison'), 'verification');
 			assert.deepEqual(errors, []);
-			console.log('PASS', engine.name(), 'guided warning, five targets, edit protection, simulated copy, stale responses, resolution, five widths and RTL');
+			console.log('PASS', engine.name(), 'guided warning, five targets, edit protection, simulated copy, stale responses, resolution, six widths and RTL');
 		} finally {
 			warning(false);
 			await browser.close();

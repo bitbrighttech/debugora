@@ -19,7 +19,7 @@ $debugora_states   = array(
 	'changed'    => __( 'Log changed during analysis', 'debugora' ),
 );
 $debugora_guidance = array(
-	'empty'      => __( 'Wait for WordPress to record an entry, then refresh the analysis.', 'debugora' ),
+	'empty'      => __( 'Website Diagnostics works without log entries. Refresh the analysis if a new entry appears.', 'debugora' ),
 	'custom'     => __( 'Debugora reads only the standard debug.log in the WordPress content directory.', 'debugora' ),
 	'missing'    => __( 'No standard debug.log found.', 'debugora' ),
 	'unreadable' => __( 'Ask your site operator to check file and directory permissions.', 'debugora' ),
@@ -48,6 +48,7 @@ $debugora_total    = $sample ? array_sum( $sample['counts'] ) : 0;
 $debugora_status   = array(
 	'WP_DEBUG'                       => WP_DEBUG ? $debugora_on : $debugora_off,
 	'WP_DEBUG_LOG'                   => WP_DEBUG_LOG ? $debugora_on : $debugora_off,
+	'WP_DEBUG_DISPLAY'               => is_bool( WP_DEBUG_DISPLAY ) ? ( WP_DEBUG_DISPLAY ? $debugora_on : $debugora_off ) : __( 'Unconfirmed', 'debugora' ),
 	__( 'Log location', 'debugora' ) => 'custom' === $debugora_state ? __( 'Unsupported custom location', 'debugora' ) : __( 'Standard debug.log', 'debugora' ),
 	__( 'Readability', 'debugora' )  => $sample ? __( 'Readable', 'debugora' ) : __( 'Unavailable', 'debugora' ),
 );
@@ -162,7 +163,7 @@ if ( $sample ) {
 			<p><?php esc_html_e( 'The list and report group rows cover the 100 most recently encountered distinct groups. Older groups were omitted.', 'debugora' ); ?></p>
 		<?php endif; ?>
 		<?php if ( ! $debugora_groups ) : ?>
-			<p class="debugora-panel"><?php esc_html_e( 'No entries to display. Refresh after WordPress records a complete log entry.', 'debugora' ); ?></p>
+			<p class="debugora-panel"><?php esc_html_e( 'No entries to display. You can still scan your website.', 'debugora' ); ?></p>
 		<?php else : ?>
 			<?php if ( $debugora_total === $sample['counts']['unknown'] ) : ?>
 				<p><?php esc_html_e( 'No entries matched a recognized PHP severity. Review the unclassified groups below.', 'debugora' ); ?></p>
@@ -279,6 +280,9 @@ if ( $sample ) {
 					<div><dt><?php echo esc_html( $debugora_label ); ?></dt><dd><?php echo esc_html( $debugora_value ); ?></dd></div>
 				<?php endforeach; ?>
 			</dl>
+			<?php if ( ! WP_DEBUG ) : ?>
+				<p><?php esc_html_e( 'With WP_DEBUG off, WordPress ignores the debug display and log settings.', 'debugora' ); ?></p>
+			<?php endif; ?>
 			<?php if ( ! WP_DEBUG || ! WP_DEBUG_LOG ) : ?>
 				<p><?php esc_html_e( 'WordPress debug logging is inactive. An existing standard log can still be reviewed.', 'debugora' ); ?></p>
 			<?php endif; ?>

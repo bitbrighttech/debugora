@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { loadConfig } from '@wordpress/env/lib/config';
@@ -148,6 +148,10 @@ async function scan(user, fields) {
 	assert(!/\/var\/|wp-content|localhost|Broken callback|password|Cookie|<script/i.test(body));
 	const { success, data } = JSON.parse(body);
 	assert(success && /^[a-f0-9]+$/.test(data.token));
+	if (!scan.measured && !fields.baseline) {
+		console.log('Scan response and baseline bytes', Buffer.byteLength(body), data.token.length);
+		scan.measured = true;
+	}
 	const rows = Object.values(data.rows);
 	assert.equal(rows.length, 12);
 	for (const [status, count] of Object.entries(data.counts)) assert.equal(rows.filter(row => row.status === status).length, count);
@@ -165,14 +169,26 @@ async function browser(state) {
 	}
 }
 
-// Explicit opt-in on the disposable mounted copy only. Never edit the development package.
+// Opt in only on a disposable copy. Keep the installed ZIP intact by varying the test theme.
 async function findingChecks(start) {
-	const file = realpathSync('packages/wordpress/debugora.php');
-	assert(!zip && file.replaceAll('\\', '/').endsWith('/.local/phase6d/packages/wordpress/debugora.php'));
-	assert.equal(port, 19331);
+	let file;
+	if (zip) {
+		assert.equal(port, 19401);
+		assert(realpathSync('.').replaceAll('\\', '/').endsWith('/.local/phase6e/stable'));
+		assert.equal(wp('option', 'get', 'stylesheet'), 'ipsum');
+		const theme = resolve(dirname(config.dockerComposeConfigPath), 'WordPress/wp-content/themes/ipsum/style.css');
+		assert.equal(realpathSync(theme), theme);
+		assert(theme.startsWith(resolve('.local/wp-env') + (process.platform === 'win32' ? '\\' : '/')));
+		file = theme;
+	} else {
+		file = realpathSync('packages/wordpress/debugora.php');
+		assert(file.replaceAll('\\', '/').endsWith('/.local/phase6d/packages/wordpress/debugora.php'));
+		assert.equal(port, 19331);
+	}
 	const original = readFileSync(file, 'utf8');
-	const warning = original.replace('Requires PHP: 8.3', 'Requires PHP: 8.5');
-	const changed = original.replace('Requires PHP: 8.3', 'Requires PHP: 8.6');
+	const minimum = zip ? 'Requires PHP: 7.4' : 'Requires PHP: 8.3';
+	const warning = original.replace(minimum, 'Requires PHP: 8.5');
+	const changed = original.replace(minimum, 'Requires PHP: 8.6');
 	assert.notEqual(warning, original);
 	let expected = original;
 	const set = value => {
@@ -211,10 +227,10 @@ async function findingChecks(start) {
 		const { _wpnonce, ...withoutNonce } = post;
 		await denied(await request(endpoint, admin, withoutNonce), 403);
 		for (const patch of [{ check: 'upload.limits' }, { check: 'components.minimums!' }, { _wpnonce: start._wpnonce },
-			{ stamp: post.stamp + 'a' }, { _wpnonce: 'invalid' }]) {
+			{ stamp: post.stamp + 'a' }, { _wpnonce: 'invalid' }, { _wpnonce: post._wpnonce + ' ' }]) {
 			await denied(await request(endpoint, admin, { ...post, ...patch }), 403);
 		}
-		for (const patch of [{ assistant: 'Codex' }, { assistant: 'other' }, { symptom: 'editor' }, { evidence: 'zxCanary' }, { symptom: 'a'.repeat(1100) }]) {
+		for (const patch of [{ assistant: 'Codex' }, { assistant: 'other' }, { assistant: 'codex!' }, { symptom: 'component_compatibility!' }, { symptom: 'editor' }, { evidence: 'zxCanary' }, { symptom: 'a'.repeat(1100) }]) {
 			await denied(await request(endpoint, admin, { ...post, ...patch }), 400);
 		}
 		assert.match(admin.token, /^[a-zA-Z0-9]+$/);
@@ -254,13 +270,27 @@ try {
 	assert(first.includes('No standard debug.log found.'));
 	const neutral = 'No debug log is available. You can still use Website Diagnostics to check your website.';
 	assert(first.includes(neutral));
+	assert(first.includes('WP_DEBUG_DISPLAY'));
+	assert.equal(first.includes('With WP_DEBUG off'), !config.env.development.config.WP_DEBUG);
+	for (const path of ['/', '/wp-admin/index.php']) {
+		const page = await request(path, admin);
+		assert.equal(page.status, 200);
+		assert(!(await page.text()).includes('/plugins/debugora/admin/'));
+	}
+	for (const asset of ['admin.js', 'scan.js', 'admin.css']) {
+		const url = '/wp-content/plugins/debugora/admin/' + asset + '?ver=' + version;
+		assert(first.includes(url));
+		const response = await request(url);
+		assert.equal(response.status, 200);
+		assert.deepEqual(Buffer.from(await response.arrayBuffer()), readFileSync('packages/wordpress/admin/' + asset));
+	}
 	const start = scanForm(first);
 	const finding = process.argv.includes('--findings') ? await findingChecks(start) : null;
 	await denied(await request(endpoint, null, start), 400);
 	await denied(await request(endpoint, subscriber, start), 403);
 	await denied(await request(endpoint + '?action=debugora_scan', admin), 405);
 	await denied(await request(endpoint, admin, { action: start.action }), 403);
-	for (const _wpnonce of ['wrong', expired(start, admin)]) await denied(await request(endpoint, admin, { ...start, _wpnonce }), 403);
+	for (const _wpnonce of ['wrong', start._wpnonce + ' ', expired(start, admin)]) await denied(await request(endpoint, admin, { ...start, _wpnonce }), 403);
 	await denied(await request(endpoint, admin, { ...start, check: 'database.connection' }), 400);
 	const durations = [];
 	let result;
@@ -297,7 +327,9 @@ try {
 	activeFixture = undefined;
 	writeFixture('');
 	activeFixture = '';
-	assert((await (await request(dashboard, admin)).text()).includes('The log is empty.'));
+	const empty = await (await request(dashboard, admin)).text();
+	assert(empty.includes('The log is empty.'));
+	assert(empty.includes('Website Diagnostics works without log entries.'));
 	await browser('The log is empty.');
 	removeFixture(activeFixture);
 	activeFixture = undefined;

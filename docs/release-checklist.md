@@ -1,4 +1,11 @@
-# WordPress 1.1.0 release checklist
+# WordPress 1.2.0 release checklist
+
+- Review the [audit](phase-6e.md), [draft notes](wordpress-1.2.0.md), [directory submission steps](wordpress-org-submission.md) and remaining manual checks.
+- Compare the candidate ZIP with its adjacent SHA-256 file. Reproduce it from the approved source and repeat affected tests if the bytes change.
+- Obtain authorization before pushing, merging, tagging or publishing. Confirm actual GitHub Actions results for the proposed integration and review the final diff against main.
+- Keep the 21-file installable archive separate from directory artwork. Confirm rights and metadata for any branding before publishing. Use the existing review thread and account.
+
+## WordPress 1.1.0 release checklist (historical)
 
 - Review the [local evidence](phase-5c.md), [release notes](wordpress-1.1.0.md), manual checks and known limitations.
 - Before publication, review the final integration commit on main and its actual remote CI results. Require separate authorization for merging, pushing, tagging and publishing. The feature checkpoint has no stable tag.

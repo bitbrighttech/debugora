@@ -1,6 +1,6 @@
 # Privacy in Debugora for WordPress
 
-Debugora processes existing logs on your WordPress server. The plugin needs no BitBright account, collects no telemetry and sends no diagnostics to BitBright Technologies or external APIs. The server sends the page and requested results to your authenticated browser. Debugora does not save a second copy of the analysis, report, searches or reveal preferences. WordPress still manages login sessions. Your server, browser, other plugins and extensions have their own data practices.
+Debugora checks selected settings on your WordPress server and can separately analyze an existing log. The plugin needs no BitBright account, collects no telemetry and sends no diagnostics to BitBright Technologies or external APIs. The server sends the page and requested results to your authenticated browser. Debugora does not save a second copy of the analysis, report, searches or reveal preferences. WordPress still manages login sessions. Your server, browser, other plugins and extensions have their own data practices.
 
 ## Who can see what
 
@@ -9,11 +9,11 @@ Debugora processes existing logs on your WordPress server. The plugin needs no B
 - **Show unmasked details** requests one recent group, including its bounded message, path and trace when available. Stop sharing your screen first. **Return to masked view**, filtering, sorting, group interaction and leaving or refreshing the page clear the displayed details and cancel pending requests. Browser developer tools or extensions may retain the response. There is no permanent reveal setting.
 - The report allows versions, UTC analysis time, debug flags, sample size and limitations, severity totals and retained groups' severity, inferred category and count. It omits log text, timestamps from the log, identifiers and paths. Versions and counts can still identify characteristics of a site. Check the preview and protect downloaded files. The report covers the same sample and groups regardless of the current filters or sorting.
 
-## Website diagnostics in development
+## Website diagnostics
 
 Choosing **Scan My Website** or a symptom before the first scan requests local checks from your WordPress site. A scan reads selected configuration, active component requirements, schedule counts and permission hints. It does not read the log, contact an AI service or change settings. Log analysis remains separate. Live REST and loopback checks require a separate visit to WordPress Site Health.
 
-The open page keeps the latest results and a temporary baseline in memory. Scanning again sends the signed baseline back to the same site for comparison. It includes selected version, configuration and count data. The signature detects changes and does not encrypt these values. Use **Clear Comparison** to discard the baseline while keeping current findings. Baselines expire after 30 minutes. Leaving or refreshing the page clears this state. Debugora stores no scan history.
+The open page keeps the latest results and a temporary baseline in memory. Scanning again sends the signed baseline back to the same site for comparison. It includes selected version, configuration and count data. The signature detects changes and does not encrypt these values. Use **Clear Comparison** to discard the baseline while keeping current findings. Baselines expire after 30 minutes. Leaving or refreshing the page clears this state. Debugora stores no scan history. A new login or a change to the site address can invalidate a signed reference. Deactivation and deletion leave existing logs in place. Neither action clears copies you downloaded or shared.
 
 ### Optional finding prompts
 
@@ -21,7 +21,7 @@ Guidance runs on the site. For supported findings, **Generate prompt** sends a c
 
 Review every preview and any edits before sharing. Configuration details can be private. Only copy to a destination you trust. Assistant changes and regeneration ask before replacing edits. Closing, filtering, rescanning or leaving the page can discard your draft. Clipboard contents may outlive the page.
 
-## Log debugging prompts in 1.1.0
+## Log debugging prompts
 
 Expand a group and choose **Generate AI Prompt**. Select an assistant and choose **Generate prompt**. Local PHP templates use the current server sample independently of unmasked details. Unlike the metadata-only report, a prompt may contain a recognized error phrase, masked WordPress-relative location and line. Masking is best-effort. Even limited clues can reveal details about a site. Debugora sends nothing to an AI provider and stores no prompt history.
 

@@ -43,6 +43,12 @@ async function checkScans(page, engine, state, fits, clean) {
 			await submit.click();
 			await results.waitFor();
 			await clean();
+			await page.locator('[data-status="informational"].debugora-count').click();
+			await group.getByRole('button', { name: 'Show unmasked details' }).click();
+			await group.locator('pre').waitFor();
+			await cards.first().locator(':scope > summary').press('Enter');
+			await clean();
+			assert.equal(await group.locator('pre').textContent(), '');
 			await group.locator('.debugora-prompt-toggle').click();
 			await page.locator('#debugora-generate').click();
 			await page.locator('#debugora-prompt-text').waitFor();
@@ -242,7 +248,7 @@ export async function checkBrowser(url, cookie, leaks, state) {
 				}
 			}
 			await page.getByText(/^Masking is best-effort/).waitFor();
-			for (const width of [320, 375, 768, 1024, 1440]) {
+			for (const width of [320, 375, 390, 768, 1024, 1280, 1440]) {
 				await page.setViewportSize({ width, height: 820 });
 				await fits();
 				await search.fill('zxCanary');
@@ -326,7 +332,7 @@ export async function checkBrowser(url, cookie, leaks, state) {
 			}
 			assert.equal(requests.length, 5);
 			const generated = await text.inputValue();
-			for (const width of [320, 375, 768, 1024, 1440]) {
+			for (const width of [320, 375, 390, 768, 1024, 1280, 1440]) {
 				await page.setViewportSize({ width, height: 820 });
 				await fits();
 				if (width === 375) await capture('mobile');
@@ -509,7 +515,7 @@ export async function checkBrowser(url, cookie, leaks, state) {
 			await staticPage.getByText('Return to Debugora').waitFor();
 			assert.equal(await staticPage.locator('h2').count(), 12);
 			assert(await staticPage.locator('h3').count() >= 12);
-			console.log('PASS', engine.name(), browser.version(), 'five widths, RTL, 200% CSS zoom, keyboard, filters, sorting, races, no JS, failure and download', axe ? 'and axe' : '');
+			console.log('PASS', engine.name(), browser.version(), 'seven log widths, RTL, 200% CSS zoom, keyboard, filters, sorting, races, no JS, failure and download', axe ? 'and axe' : '');
 		} finally {
 			await browser.close();
 		}

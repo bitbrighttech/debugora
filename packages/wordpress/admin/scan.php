@@ -30,7 +30,7 @@ $debugora_changes  = array(
 );
 $debugora_manual   = array(
 	'upload_files'            => __( 'Compare the file size with the limit shown in Media. Try a smaller supported file and note the exact message.', 'debugora' ),
-	'scheduled_posts'         => __( 'Check the post status and time zone in Settings → General. Review scheduled events and loopbacks in Site Health.', 'debugora' ),
+	'scheduled_posts'         => __( 'Check the status under Posts and the time zone in Settings → General. Review scheduled events and loopbacks in Site Health.', 'debugora' ),
 	'editor'                  => __( 'Try saving a new test draft. Check the REST API result in Site Health and note whether one post or every post is affected.', 'debugora' ),
 	'component_compatibility' => __( 'Review the requirements for the installed versions. Ask a developer to reproduce the issue on a staging copy.', 'debugora' ),
 	'resource_limits'         => __( 'Record the task and time of the interruption. Compare Site Health → Info → Server with hosting limits and ask the host to check usage at that time.', 'debugora' ),
@@ -153,7 +153,7 @@ $debugora_manual   = array(
 				<button type="button" class="button-link" id="debugora-clear"><?php esc_html_e( 'Clear Comparison', 'debugora' ); ?></button>
 			</div>
 			<div id="debugora-changes" hidden>
-				<p><?php esc_html_e( 'Changes cover the full scan. Unavailable or incomparable checks do not confirm a resolution.', 'debugora' ); ?></p>
+				<p><?php esc_html_e( 'Changes cover the full scan. A resolved finding means the check changed. Repeat the original task to see whether the problem remains. Unavailable or incomparable checks do not confirm a resolution.', 'debugora' ); ?></p>
 				<?php foreach ( $debugora_changes as $debugora_key => $debugora_label ) : ?>
 					<details data-change="<?php echo esc_attr( $debugora_key ); ?>">
 						<summary><?php echo esc_html( $debugora_label ); ?> <strong></strong></summary>

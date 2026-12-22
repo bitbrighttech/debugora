@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## WordPress 1.2.0 (local release candidate)
 
+- Clarified empty logs, inactive debug settings, scheduling, upload limits and verification. Opening a finding clears any displayed log disclosure or prompt.
 - Added local explanations, ordered troubleshooting and verification steps, symptom-specific help and optional prompts for selected website findings. Prompt regeneration and assistant changes ask before discarding edits.
 - Added on-demand website diagnostics, symptom and status filters, expandable findings and temporary before-and-after comparisons. Scans work with debugging disabled and without a log. The existing log review, report and prompt tools remain available separately.
 

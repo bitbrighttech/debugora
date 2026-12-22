@@ -170,6 +170,10 @@
 		bindPrompt(group, group.querySelector('.debugora-prompt-toggle'), finding);
 	});
 	root.addEventListener('debugora-clear', clearDetails);
+	// Moving to another finding also ends any open or pending log disclosure.
+	root.addEventListener('click', event => {
+		if (event.target.closest('.debugora-finding > summary')) clearDetails();
+	});
 	root.addEventListener('toggle', event => {
 		if (!event.target.open && active && event.target.contains(active.group)) clearDetails();
 	}, true);

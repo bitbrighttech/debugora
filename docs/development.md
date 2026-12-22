@@ -58,11 +58,19 @@ node .local/browser/node_modules/playwright/cli.js install firefox
 npm.cmd run smoke -- --browser
 ```
 
-For a dashboard-scoped accessibility scan, install `axe-core` into ignored local storage and point `DEBUGORA_AXE` to its `axe.min.js` before running the browser suite. Use `npm run zip:smoke -- --browser` on a disposable ZIP site to test the installed plugin. Browser coverage includes the five viewport widths, keyboard interaction, RTL direction, CSS zoom, filters, sorting, cancellation races and report equivalence. Review the active page manually as well.
+For a dashboard-scoped accessibility scan, install `axe-core` into ignored local storage and point `DEBUGORA_AXE` to its `axe.min.js` before running the browser suite. Use `npm run zip:smoke -- --browser` on a disposable ZIP site to test the installed plugin. Browser coverage includes 320, 390, 768, 1024, 1280 and 1440 CSS pixels, with an extra 375-pixel log check, keyboard interaction, RTL direction, CSS zoom, filters, sorting, cancellation races and report equivalence. Review the active page manually as well.
 
 Use a fresh checkout or ignored archive copy for other pairs. In the copy only, vary the WordPress release in `core` (for example `WordPress/WordPress#6.6`), PHP version and two free numeric ports in .wp-env.zip.json. Use the existing wrapper sequence. The smoke harness uses the resolved port, verifies the actual URL and binding and reports installed versions. Confirm the versions match the intended pair. Keep historical sites isolated and stop them promptly.
 
 To run [Plugin Check](https://wordpress.org/plugins/plugin-check/) on a disposable, independently installed ZIP, use that site's CLI container after ZIP smoke. Run `wp plugin install plugin-check --activate` and `wp plugin check debugora --require=./wp-content/plugins/plugin-check/cli.php` inside the container. This requests runtime checks in addition to static checks. Review the actual output, including warnings. Do not include the tool in the archive.
+
+## Phase 6E package checks
+
+Run the normal validation and audit commands before building. The build checks version agreement and a closed 21-file manifest. Build twice and compare the adjacent checksums. Independently compare the installed files with the reviewed checkout.
+
+Use a separate copy under `.local/phase6e/stable` with its own dependencies and wp-env home. Use WordPress 7.2, the Ipsum theme, PHP 8.4, ports 19401 and 19402, no plugin mapping, no existing log and all debug flags false in the ZIP config. Run `npm run zip:start` and `npm run zip:smoke -- --findings --browser` in that copy. The opt-in fixture temporarily varies the disposable theme's PHP requirement, checks the previous bytes on each change and restores it in a finally block. The installed plugin remains unchanged. Run Plugin Check separately and finish with `npm run zip:stop`.
+
+Use different copies and ports for the other pairs in the [release record](phase-6e.md). For upgrade testing install and activate the verified 1.1.0 ZIP before replacement. Compare synthetic log bytes and modification time, roles, tables, settings and activation state. Keep updater traffic and ordinary WordPress housekeeping separate from diagnostic measurements. Never reuse a development log.
 
 ## Phase 5A foundation
 

@@ -30,6 +30,10 @@ $files = [
 if ( ! preg_match( '/^ \* Version: (\d+\.\d+\.\d+)$/m', file_get_contents( $plugin . 'debugora.php' ), $version ) ) {
 	throw new RuntimeException( 'Missing plugin version.' );
 }
+if ( ! str_contains( file_get_contents( $plugin . 'debugora.php' ), "define( 'DEBUGORA_VERSION', '" . $version[1] . "' );" ) ||
+	! preg_match( '/^Stable tag: ' . preg_quote( $version[1], '/' ) . '$/m', file_get_contents( $plugin . 'readme.txt' ) ) ) {
+	throw new RuntimeException( 'Plugin header, runtime and stable tag must agree.' );
+}
 $dist = $root . '/dist';
 if ( ! is_dir( $dist ) && ! mkdir( $dist ) ) {
 	throw new RuntimeException( 'Cannot create dist.' );

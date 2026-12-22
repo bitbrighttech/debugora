@@ -93,7 +93,7 @@ final class Finding_Guide {
 				'host'    => __( 'If the settings are locked or a smaller upload still fails, ask about web server limits and storage quotas.', 'debugora' ),
 			),
 			'upload.limits.configured_uploads' => array(
-				'meaning' => __( 'Uploads are enabled and the total request limit covers the configured file limit. Extra form data, file type rules and storage still matter.', 'debugora' ),
+				'meaning' => __( 'PHP accepts uploads. If the two limits are equal, a file at the maximum size can still fail because the form also uses space. WordPress, storage and file type restrictions may further limit uploads.', 'debugora' ),
 				'verify'  => __( 'For a failed upload, compare the file with the limit in Media → Add New Media File and try a smaller copy.', 'debugora' ),
 			),
 			'upload.limits.unknown_limits' => array(
@@ -105,7 +105,7 @@ final class Finding_Guide {
 				'related' => __( 'A plugin or theme may expect a newer version of WordPress or PHP.', 'debugora' ),
 				'cause'   => __( 'A component may have raised its requirements since the site was set up.', 'debugora' ),
 				'steps'   => array(
-					__( 'Open “What we found” to compare versions. Check the requirements for active components under Plugins and Appearance → Themes.', 'debugora' ),
+					__( 'Compare the installed and required versions in the finding. Identify active plugins and themes under Plugins and Appearance → Themes, then check their published requirements.', 'debugora' ),
 					__( 'Make a restorable backup before changes. Ask a developer to test a compatible combination on a staging copy.', 'debugora' ),
 					__( 'After testing, arrange the smallest compatible update with the site owner. Keep a rollback plan.', 'debugora' ),
 				),
@@ -146,7 +146,7 @@ final class Finding_Guide {
 				'related' => __( 'A delayed task might affect scheduled publishing. The overdue entries may belong to a different task.', 'debugora' ),
 				'cause'   => __( 'Few visits, an unavailable loopback or a delayed server scheduler can leave work waiting.', 'debugora' ),
 				'steps'   => array(
-					__( 'Check the post status, scheduled time and site time zone in Settings → General.', 'debugora' ),
+					__( 'Check the status and scheduled time under Posts. Confirm the site time zone in Settings → General.', 'debugora' ),
 					__( 'Review scheduled event and loopback results in Site Health → Status.', 'debugora' ),
 					__( 'If visits do not start scheduled work, confirm with the host whether a separate scheduler runs it.', 'debugora' ),
 				),
@@ -182,7 +182,7 @@ final class Finding_Guide {
 				'host'    => __( 'Get help before changing addresses if a proxy handles HTTPS, settings are locked or access could be lost.', 'debugora' ),
 			),
 			'https.configuration.production_http' => array(
-				'meaning' => __( 'Both stored addresses use HTTP. WordPress labels this site as production, which can be a default.', 'debugora' ),
+				'meaning' => __( 'Both configured addresses use HTTP. WordPress labels this site as production, which can be a default.', 'debugora' ),
 				'impact'  => __( 'If visitors actually use HTTP, the connection may expose submitted data.', 'debugora' ),
 				'related' => __( 'These settings can lead to insecure links even when a certificate is available.', 'debugora' ),
 				'cause'   => __( 'HTTPS may be managed outside WordPress or the site may still use older addresses.', 'debugora' ),
@@ -240,7 +240,7 @@ final class Finding_Guide {
 				'verify'  => __( 'Only use debugging when needed. Check Log Analysis for availability and keep logs out of public access.', 'debugora' ),
 			),
 			'debug.configuration.debug_disabled' => array(
-				'meaning' => __( 'Debugging is normally unnecessary for this scan. A missing log is expected on many sites. An older log can still appear in Log Analysis.', 'debugora' ),
+				'meaning' => __( 'This scan works with debugging off. WordPress ignores the debug display and log settings in this mode. An older log can still appear in Log Analysis.', 'debugora' ),
 			),
 			'debug.configuration.unknown_configuration' => array(
 				'meaning' => __( 'The active debugging or display policy is unclear. Log availability is reported separately.', 'debugora' ),
@@ -259,7 +259,7 @@ final class Finding_Guide {
 		if ( 'upload.limits.post_below_file' === $id && isset( $facts['file'], $facts['post'] ) ) {
 			$guide['meaning'] = sprintf(
 				/* translators: 1: maximum individual file size, 2: total request limit. */
-				__( 'PHP allows individual files up to %1$s, but only %2$s for the entire upload request.', 'debugora' ),
+				__( 'The file limit is %1$s, but the entire upload request is limited to %2$s.', 'debugora' ),
 				size_format( $facts['file'], 2 ),
 				size_format( $facts['post'], 2 )
 			);

@@ -6,7 +6,7 @@ Debugora is a local-first toolkit maintained by BitBright Technologies. Every pa
 
 A small bootstrap registers the Tools page on single sites. Any trusted user granted `manage_options` can analyze the standard log, including a custom role. The reader takes a trusted content directory from WordPress. It never accepts a request path. A bounded tail feeds a PHP parser and grouper independent of WordPress. A small Privacy class masks messages after grouping. The view escapes masked text at output. The report builder projects the analysis onto a fixed set of safe fields. Session nonces bind each protected action to its sample and selection. No diagnostic storage, external service or runtime package manager is required.
 
-The ZIP is assembled from explicit runtime paths plus the repository license. Tests, tooling and development credentials stay outside the distribution.
+The [1.2.0 distribution](phase-6e.md) is assembled from 21 explicit paths, including the repository license. The build checks the header, runtime and readme versions before opening the ZIP. Tests, tooling and development credentials stay outside the distribution.
 
 ## Website diagnostics engine
 
@@ -14,7 +14,7 @@ The [Phase 6B engine](phase-6b.md) implements the [Phase 6A design](phase-6a.md)
 
 The [Phase 6C dashboard](phase-6c.md) places a scan form above the independent log view. The authenticated `admin_post_debugora_scan` action loads the full engine. `admin_post_debugora_finding` rechecks one eligible observation and its prerequisites. The handler reuses the POST and access guard, verifies a dedicated nonce and accepts an optional signed baseline. `Scan_View` converts evidence into translated observations for plain-text DOM rendering or a basic HTML response. Symptom and status filters never change the underlying scan.
 
-The first scan supplies the baseline for the current tab. A subsequent request returns a server-side comparison. The signing scope includes the snapshot format, plugin version, site, user and login session. The server rejects invalid or expired baselines before reading the environment. Nothing is persisted. The following sections describe the existing log workflow.
+The first scan supplies the baseline for the current tab. A baseline or finding reference expires 1,800 seconds after creation. The engine and JSON success response are bounded at 64 KiB. Prompt text is capped at 8 KiB. A subsequent request returns a server-side comparison. The signing scope includes the snapshot format, plugin version, site, user and login session. The server rejects invalid or expired baselines before reading the environment. Nothing is persisted. The following sections describe the existing log workflow.
 
 ## Reading and grouping
 
@@ -56,4 +56,4 @@ The trusted filesystem must prevent hostile local writers. Portable PHP checks c
 
 [Phase 6D](phase-6d.md) adds translated guidance to the scan view by check and finding ID. The dashboard renders plain text and ordered steps. The JavaScript-free response uses escaped HTML. Guidance stays out of the signed comparison and report. **Scan Again** uses the same scan form.
 
-Each eligible current result has a separate short-lived reference and nonce. The finding action rechecks the original evidence before projecting a narrower subset through `Context_Builder`. The log and finding paths share instruction profiles, JSON formatting, the size limit and one transient editor. Neither action accepts a draft or rendered guidance from the browser.
+Each eligible current result has a separate short-lived reference and nonce. The finding action rechecks the original evidence before projecting a narrower subset through `Context_Builder`. The log and finding paths share instruction profiles, JSON formatting, the size limit and one transient editor. Neither action accepts a draft or rendered guidance from the browser. Opening a finding also ends an active log disclosure or prompt. The plugin owns no tables or settings and needs no activation migration or uninstall cleanup.

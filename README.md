@@ -2,41 +2,50 @@
 
 **Debug smarter. Build better.**
 
-Debugora is an open-source developer diagnostics toolkit by BitBright Technologies. [Debugora for WordPress](packages/wordpress/readme.txt), its first integration, helps administrators review recent PHP errors from the standard WordPress debug log. It groups repeated entries, masks common sensitive values and exports a plain-text diagnostic report for review before sharing.
+Debugora for WordPress helps administrators troubleshoot a single site even when debugging is off and there is no log. Start with a symptom, see which settings might matter and check the effect of a change. The plugin runs locally and leaves settings and files alone.
 
-The WordPress integration is available from the [public GitHub repository](https://github.com/bitbrighttech/debugora). Version [1.0.0](docs/wordpress-1.0.0.md) is the first stable release. Version 1.0.1 is the current GitHub release and is awaiting WordPress.org review. The [1.1.0 candidate](docs/wordpress-1.1.0.md) adds local debugging prompts for individual errors. The CLI and other platform integrations are [future possibilities](docs/roadmap.md).
+Maintained by Md Sarwar at BitBright Technologies. [1.1.0](docs/wordpress-1.1.0.md) is the stable baseline. [1.2.0](docs/wordpress-1.2.0.md) is a local release candidate. [Validation record](docs/phase-6e.md) · [Directory readme](packages/wordpress/readme.txt) · [Roadmap](docs/roadmap.md)
 
-## Install and use
+## Install or upgrade
 
-1. Download the `debugora-wordpress-<version>.zip` installation asset and its `.zip.sha256` file from [GitHub Releases](https://github.com/bitbrighttech/debugora/releases). Verify the SHA-256 against the published checksum. GitHub's automatic source archives contain the monorepo. To build from source, check out the corresponding release tag and run `npm run build` after setting up the tools below.
-2. On a single site with WordPress **6.6+** and PHP **8.3+**, go to **Plugins → Add New Plugin → Upload Plugin**. Upload and activate the ZIP.
-3. Open **Tools → Debugora** as a trusted administrator with `manage_options`. Check log status and choose **Refresh analysis** for a new sample.
-4. Filter by severity, inferred source or masked text. Choose **Most occurrences** to surface frequent groups. Expand a group to see its recognized timestamps in file order.
-5. In 1.1.0, choose **Generate AI Prompt** in an expanded group. Select ChatGPT, Claude or Universal AI assistant for troubleshooting, or Codex or Claude Code for a repair plan in an authorized workspace. Generate, review and edit the text. Copy and paste manually only if you trust the receiving tool. No API key, provider connection or automated repair is involved.
-6. Open **Preview text report** before downloading. The report covers the sampled data and retained groups regardless of screen filters or sorting.
+1. Use WordPress **6.6+**, PHP **8.3+** and a trusted account with `manage_options`. Back up before upgrading.
+2. Use the installation ZIP and matching `.zip.sha256` file from the same [GitHub release](https://github.com/bitbrighttech/debugora/releases) or local build. For this candidate compare `Get-FileHash -Algorithm SHA256 dist/debugora-wordpress-1.2.0.zip` or `sha256sum dist/debugora-wordpress-1.2.0.zip` with the recorded digest. Automatic source archives contain development files.
+3. Choose **Plugins → Add New Plugin → Upload Plugin**. Install and activate, or choose **Replace current with uploaded**. Verify the version under **Tools → Debugora**. No migration is needed. Removing the plugin leaves existing logs and site settings in place.
+
+## Troubleshoot a problem
+
+Choose **Scan My Website** or start with uploads, scheduled posts, editor problems, plugin or theme compatibility, resource limits or HTTPS. The same 12 categories are considered each time. A symptom narrows the view. It cannot identify a cause by itself.
+
+For example, a file may fit the upload limit but exceed the limit for the entire request. Expand the finding, compare the figures, try a smaller file and check what to ask your host. REST API and loopback checks require live requests, so open **Tools → Site Health → Status** separately.
+
+Keep Debugora open, test changes separately and choose **Scan Again → Compare Results**. The first scan is your baseline. Replace it with the latest scan or clear it. A baseline expires 30 minutes after its scan and is lost on refresh or navigation. A resolved observation still needs a manual test of the original task.
+
+[First run](wordpress-org-assets/screenshot-1.png) · [Scan results](wordpress-org-assets/screenshot-2.png) · [Compatibility example](wordpress-org-assets/screenshot-3.png) · [Review a prompt](wordpress-org-assets/screenshot-4.png) · [Compare](wordpress-org-assets/screenshot-5.png). These captures use a disposable site and a temporary theme requirement.
+
+## Optional log review and prompts
+
+The dashboard also samples an existing standard `wp-content/debug.log`. Filter masked messages by text, severity or inferred source. Sort repeated entries by count. **Refresh analysis** reloads the page and discards the comparison. Preview a metadata-only report before downloading. It excludes messages, log timestamps, paths, traces, scan results and prompts. Filters do not change the export.
+
+For one eligible finding or log group, choose **Generate AI Prompt**, select an assistant and generate the text. Universal, ChatGPT and Claude request troubleshooting help. Codex and Claude Code ask for an authorized workspace and approval before edits. Review, edit and copy manually. No subscription, API key or external AI service is required. Verify advice independently.
+
+Without JavaScript you can run one scan at a time, read guidance, review masked groups and preview or download reports. Interactive filtering, comparison, prompt editing and deliberate unmasking require JavaScript.
 
 ## Privacy and limits
 
-- Debugora processes the standard `debug.log` locally and leaves your settings and files untouched. It has no telemetry, external diagnostic service or stored analysis history.
-- The default view masks common credentials and personal data on the server and withholds paths and traces. Masking is best-effort. Reveal one bounded group only in private.
-- Reports include versions, debug flags, sample metadata, severity totals and retained group metadata. They exclude log messages, timestamps from the log, paths and traces. Versions and counts can still reveal information about your site.
-- Analysis is limited to the latest 2 MiB, 4,000 physical lines and up to 100 retained groups. Inferred sources are clues for investigation. Multisite and custom log paths are unsupported.
-- Limit production debugging and restrict direct access to the log at the server. Keep diagnostics and reports private. [Privacy guide](PRIVACY.md) · [Security policy](SECURITY.md) · [Limitations](DISCLAIMER.md)
-
-## Screenshots and verification
-
-See [1.1.0 validation](docs/phase-5c.md), the [assistant selector](docs/assets/phase-5b/expanded.png) and [mobile prompt](docs/assets/phase-5b/mobile.png). These synthetic previews show the feature during development. Masking can miss secrets, edits can introduce them and clipboard history can retain them.
-
-The 1.0.1 screenshots use synthetic log data. View the [dashboard](docs/assets/wordpress/dashboard.png), [filtered groups](docs/assets/wordpress/filtered-details.png), [report preview](docs/assets/wordpress/report.png), [mobile dashboard](docs/assets/wordpress/mobile.png) and [missing log state](docs/assets/wordpress/missing-log.png). See the [1.0.1 validation record](docs/phase-4d.md) and [WordPress.org submission guide](docs/wordpress-org-submission.md).
+- Results travel between WordPress and your authorized browser. Debugora saves no diagnostic history and sends no telemetry. A signed baseline protects integrity. Its contents remain readable.
+- Masking can miss secrets. Reveal only one group in private and review any text you paste elsewhere. Clipboard history and third-party services may retain data.
+- The reader samples up to the newest 2 MiB and 4,000 physical lines and retains up to 100 recent groups. Source hints need verification. Multisite and custom log locations are unsupported.
+- Restrict direct access to the log on your server. Keep reports and screenshots private. [Privacy guide](PRIVACY.md) · [Security policy](SECURITY.md) · [Limitations](DISCLAIMER.md)
 
 ## Develop locally
 
-Use Docker with Linux containers, PHP 8.3–8.5, Composer 2 and Node.js 22.13 or newer. From the repository root run:
+Use Docker with Linux containers, PHP 8.3–8.5, Composer 2 and Node.js 22.13 or newer. Run these commands from the repository root.
 
 ```sh
 npm ci --ignore-scripts
 composer --working-dir=packages/wordpress install
 npm run validate
+npm run build
 npm run wp:start
 ```
 

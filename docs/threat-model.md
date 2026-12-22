@@ -19,7 +19,7 @@ Only a single-site session with `manage_options` can submit the dedicated scan P
 
 The baseline contains only server-projected comparison fields and an issue time. A purpose-specific HMAC binds them to the schema, plugin version, site, user and session. Check length, encoding, signature, age and check set before comparison. Never accept unsigned observations. Reject expired or altered records with HTTP 409. A valid record can be reused within the same authorized session for up to 30 minutes. Clearing a tab cannot revoke copies captured elsewhere. Treat signatures as integrity protection only.
 
-The browser inserts results as text, clears transient log disclosures on scan submission and drops comparison state on page exit. Other same-origin scripts, browser extensions and server request logging remain outside this boundary. Keep diagnostic pages and POST bodies private.
+The browser inserts results as text, clears transient displays and cancels pending disclosures on scan submission or opening a finding, and drops comparison state on page exit. See the [1.2.0 audit](phase-6e.md) for separate-site checks and limitations. Other same-origin scripts, browser extensions and server request logging remain outside this boundary. Keep diagnostic pages and POST bodies private.
 
 ## Finding prompts
 
