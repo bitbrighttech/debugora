@@ -1,6 +1,6 @@
 # Changelog
 
-## WordPress 1.2.0 (local release candidate)
+## WordPress 1.2.0 - 2026-12-22
 
 - Clarified empty logs, inactive debug settings, scheduling, upload limits and verification. Opening a finding clears any displayed log disclosure or prompt.
 - Added local explanations, ordered troubleshooting and verification steps, symptom-specific help and optional prompts for selected website findings. Prompt regeneration and assistant changes ask before discarding edits.
