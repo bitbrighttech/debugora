@@ -56,16 +56,13 @@ final class Site_Environment {
 					'secure' => wp_is_using_https(),
 				);
 			case 'filesystem.uploads':
-				if ( false !== has_filter( 'upload_dir' ) || ! self::standard_content() ) {
-					break;
-				}
 				$uploads = wp_get_upload_dir();
 				$base    = $uploads['basedir'] ?? null;
-				$path    = WP_CONTENT_DIR . '/uploads';
-				if ( empty( $uploads['error'] ) && is_string( $base ) && wp_normalize_path( $base ) === wp_normalize_path( $path ) &&
-					self::directory( $path ) ) {
+
+				if ( empty( $uploads['error'] ) && is_string( $base ) && self::directory( $base ) ) {
+					$base = untrailingslashit( $base );
 					// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_is_writable,WordPress.PHP.NoSilencedErrors.Discouraged -- Avoid Windows write probes and path warnings.
-					return array( 'writable' => @is_writable( $path ) );
+					return array( 'writable' => @is_writable( $base ) );
 				}
 				break;
 			case 'debug.configuration':
@@ -99,28 +96,26 @@ final class Site_Environment {
 		return strtolower( $parts['scheme'] ?? '' );
 	}
 
-	private static function standard_content(): bool {
-		return ! wp_is_stream( WP_CONTENT_DIR ) && ! str_starts_with( wp_normalize_path( WP_CONTENT_DIR ), '//' )
-			&& wp_normalize_path( WP_CONTENT_DIR ) === wp_normalize_path( ABSPATH . 'wp-content' )
-			&& self::directory( WP_CONTENT_DIR );
-	}
-
 	// phpcs:disable WordPress.PHP.NoSilencedErrors.Discouraged -- Restriction and race warnings can expose absolute paths. Check all read results.
 	private static function directory( string $path ): bool {
-		return ! @is_link( $path ) && @is_dir( $path ) && self::canonical( $path );
+		if ( '' === $path || wp_is_stream( $path ) || str_starts_with( wp_normalize_path( $path ), '//' ) ) {
+			return false;
+		}
+		$path = untrailingslashit( $path );
+		return '' !== $path && ! @is_link( $path ) && @is_dir( $path ) && self::canonical( $path );
 	}
 
 	private static function canonical( string $path ): bool {
 		$resolved = @realpath( $path );
-		return false !== $resolved && wp_normalize_path( $resolved ) === wp_normalize_path( $path );
+		return false !== $resolved && untrailingslashit( wp_normalize_path( $resolved ) ) === untrailingslashit( wp_normalize_path( $path ) );
 	}
 
-	/** Only the ordinary plugin root, or one directory below it, and active theme roots. */
+	/** Only plugin files at the plugin root or one directory below it, and active theme style.css files. */
 	private static function headers( string $root, mixed $entry ): array {
 		if ( ! is_string( $entry ) || ! preg_match( '~^(?:[a-z0-9_-]{1,100}/)?[a-z0-9_-][a-z0-9_.-]{0,99}\.(?:php|css)$~iD', $entry ) ) {
 			return array();
 		}
-		$file = $root . '/' . $entry;
+		$file = untrailingslashit( $root ) . '/' . $entry;
 		if ( ! self::directory( dirname( $file ) ) || @is_link( $file ) || ! @is_file( $file ) || ! @is_readable( $file ) ||
 			! self::canonical( $file ) ) {
 			return array();
@@ -136,36 +131,45 @@ final class Site_Environment {
 	// phpcs:enable WordPress.PHP.NoSilencedErrors.Discouraged
 
 	private static function components( callable $expired ): array {
-		global $wp_theme_directories;
-
-		if ( ! self::standard_content() ) {
-			return array();
-		}
-		$plugins = get_option( 'active_plugins', null );
-		$root    = WP_CONTENT_DIR . '/plugins';
-		$partial = ! is_array( $plugins ) || wp_normalize_path( WP_PLUGIN_DIR ) !== wp_normalize_path( $root ) || ! self::directory( $root );
-		$rows    = array();
+		$plugins     = get_option( 'active_plugins', null );
+		$plugin_root = untrailingslashit( WP_PLUGIN_DIR );
+		$partial     = ! is_array( $plugins ) || ! self::directory( $plugin_root );
+		$rows        = array();
 		if ( ! $partial ) {
 			foreach ( $plugins as $plugin ) {
 				if ( count( $rows ) >= Site_Diagnostics::MAX_PLUGINS || $expired() ) {
 					$partial = true;
 					break;
 				}
-				$rows[] = is_string( $plugin ) && str_ends_with( $plugin, '.php' ) ? self::headers( $root, $plugin ) : array();
+				$rows[] = is_string( $plugin ) && str_ends_with( $plugin, '.php' ) ? self::headers( $plugin_root, $plugin ) : array();
 			}
 		}
 		$themes = array();
-		$root   = WP_CONTENT_DIR . '/themes';
 		foreach ( array( 'stylesheet', 'template' ) as $option ) {
-			if ( $expired() || array( $root ) !== $wp_theme_directories || ! self::directory( $root ) ) {
+			if ( $expired() ) {
 				$partial = true;
 				break;
 			}
 			$slug = get_option( $option );
 			if ( ! is_string( $slug ) || ! preg_match( '/^[a-z0-9_-]{1,100}$/iD', $slug ) ) {
 				$partial = true;
-			} elseif ( ! isset( $themes[ $slug ] ) ) {
-				$themes[ $slug ] = self::headers( $root, $slug . '/style.css' );
+				continue;
+			}
+
+			$theme_dir = 'stylesheet' === $option
+				? get_stylesheet_directory()
+				: get_template_directory();
+
+			if ( ! is_string( $theme_dir ) || ! self::directory( $theme_dir ) ) {
+				$partial = true;
+				continue;
+			}
+
+			$theme_dir = untrailingslashit( $theme_dir );
+			$key       = wp_normalize_path( $theme_dir );
+
+			if ( ! isset( $themes[ $key ] ) ) {
+				$themes[ $key ] = self::headers( $theme_dir, 'style.css' );
 			}
 		}
 		return array(
