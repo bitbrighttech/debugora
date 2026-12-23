@@ -1,5 +1,15 @@
 # Changelog
 
+## WordPress 1.2.2 - 2026-12-23
+
+### Fixed
+
+- Resolve uploads directories using `wp_get_upload_dir()`.
+- Respect custom `WP_CONTENT_DIR` and `WP_PLUGIN_DIR` configurations.
+- Resolve active and parent theme directories using WordPress APIs.
+- Support valid local upload directory filters and trailing directory separators.
+- Retain filesystem safety checks for unsupported directory paths.
+
 ## WordPress 1.2.1 - 2026-12-22
 
 - Replaced the dashboard chart icon with the full-color Debugora logo. The new monochrome icon beside Tools > Debugora follows the admin color scheme.

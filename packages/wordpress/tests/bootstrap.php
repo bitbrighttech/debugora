@@ -1,5 +1,5 @@
 <?php
-define( 'DEBUGORA_VERSION', '1.2.1' );
+define( 'DEBUGORA_VERSION', '1.2.2' );
 function __( string $text, string $domain ): string {
 	return $text;
 }

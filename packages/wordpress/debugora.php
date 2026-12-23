@@ -3,7 +3,7 @@
  * Plugin Name: Debugora
  * Plugin URI: https://github.com/bitbrighttech/debugora
  * Description: Scan WordPress settings without a log, follow troubleshooting steps and compare results. Review existing errors and prepare prompts locally.
- * Version: 1.2.1
+ * Version: 1.2.2
  * Requires at least: 6.6
  * Requires PHP: 8.3
  * Author: BitBright Technologies
@@ -39,7 +39,7 @@ if ( is_multisite() ) {
 	return;
 }
 
-define( 'DEBUGORA_VERSION', '1.2.1' );
+define( 'DEBUGORA_VERSION', '1.2.2' );
 require_once __DIR__ . '/includes/class-log-reader.php';
 require_once __DIR__ . '/includes/class-log-parser.php';
 require_once __DIR__ . '/includes/class-error-grouper.php';
