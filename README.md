@@ -1,5 +1,16 @@
 # Debugora
 
+## Official WordPress.org Release
+
+Debugora is officially approved and available on the [WordPress.org Plugin Directory](https://wordpress.org/plugins/).
+
+Plugin: [Debugora on WordPress.org](https://wordpress.org/plugins/debugora/)
+
+- **Latest release:** 1.2.2
+- **SVN revision:** [3890275](https://plugins.trac.wordpress.org/changeset/3890275/)
+
+Install directly from your WordPress dashboard by searching for **Debugora**.
+
 **Debug smarter. Build better.**
 
 Debugora for WordPress helps administrators troubleshoot a single site even when debugging is off and there is no log. Start with a symptom, see which settings might matter and check the effect of a change. The plugin runs locally and leaves settings and files alone.
